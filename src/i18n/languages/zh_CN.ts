@@ -164,7 +164,7 @@ export const zh_CN: Translation = {
 	[Key.skills]: "技能展示",
 	[Key.skillsSubtitle]: "我的技术技能和专业知识",
 	[Key.skillsEmbedded]: "嵌入式开发",
-	[Key.skillsSystem]: "系统开发",
+	[Key.skillsSystem]: "编程语言",
 	[Key.skillsVision]: "机器视觉",
 	[Key.skillsTools]: "开发工具",
 	[Key.skillsOther]: "其他技能",

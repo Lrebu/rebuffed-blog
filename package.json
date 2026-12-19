@@ -5,15 +5,13 @@
 	"scripts": {
 		"sync-content": "node scripts/sync-content.js",
 		"init-content": "node scripts/init-content-repo.js",
-		"predev": "node scripts/sync-content.js || true",
-		"prebuild": "node scripts/sync-content.js || true",
-		"dev": "astro dev",
-		"start": "astro dev",
-		"check": "astro check",
+		"dev": "node scripts/site.mjs dev",
+		"start": "node scripts/site.mjs dev",
+		"check": "node scripts/site.mjs check",
 		"update-anime": "node scripts/update-anime.mjs",
 		"update-bangumi": "node scripts/update-bangumi.mjs",
 		"update-bilibili": "node scripts/update-bilibili.mjs",
-		"build": "node scripts/update-anime.mjs && astro build && pagefind --site dist && node scripts/compress-fonts.js",
+		"build": "node scripts/site.mjs build",
 		"submit": "node scripts/indexnow-submit.js",
 		"preview": "astro preview",
 		"astro": "astro",
@@ -23,7 +21,9 @@
 		"lint": "eslint ./src --fix",
 		"preinstall": "npx only-allow pnpm",
 		"compress-fonts": "node scripts/compress-fonts.js",
-		"test-font-compression": "node scripts/test-font-compression.js"
+		"test-font-compression": "node scripts/test-font-compression.js",
+		"optimize-banners": "node scripts/optimize-banners.mjs",
+		"verify-site": "node scripts/verify-site.mjs"
 	},
 	"dependencies": {
 		"@astrojs/check": "^0.9.6",
@@ -99,5 +99,8 @@
 		"overrides": {
 			"@emmetio/css-parser": "https://codeload.github.com/ramya-rao-a/css-parser/tar.gz/370c480ac103bd17c7bcfb34bf5d577dc40d3660"
 		}
+	},
+	"engines": {
+		"node": "24.x"
 	}
 }

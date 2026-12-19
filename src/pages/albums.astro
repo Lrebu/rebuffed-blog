@@ -7,7 +7,7 @@ import { scanAlbums } from "../utils/album-scanner";
 
 // 检查相册页面是否启用
 if (!siteConfig.featurePages.albums) {
-	return Astro.redirect("/404/");
+	return Astro.redirect("/404.html", 301);
 }
 
 // 获取所有相册

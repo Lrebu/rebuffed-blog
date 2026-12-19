@@ -219,7 +219,7 @@ export const en: Translation = {
 	[Key.skills]: "Skills",
 	[Key.skillsSubtitle]: "My technical skills and expertise",
 	[Key.skillsEmbedded]: "Embedded Development",
-	[Key.skillsSystem]: "System Development",
+	[Key.skillsSystem]: "Programming Languages",
 	[Key.skillsVision]: "Machine Vision",
 	[Key.skillsTools]: "Development Tools",
 	[Key.skillsOther]: "Other Skills",

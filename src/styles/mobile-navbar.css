@@ -237,3 +237,13 @@
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   }
 }
+
+/* 给窄屏导航按钮留出空间，首页链接仍保留可访问名称。 */
+@media (max-width: 374px) {
+  #navbar .site-brand {
+    padding-inline: 0.25rem;
+  }
+  #navbar .site-brand .brand-name {
+    display: none;
+  }
+}

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import sitemap from "@astrojs/sitemap";
 import svelte, { vitePreprocess } from "@astrojs/svelte";
 import tailwindcss from "@tailwindcss/vite";
@@ -16,7 +17,9 @@ import remarkDirective from "remark-directive";
 import remarkGithubAdmonitionsToDirectives from "remark-github-admonitions-to-directives";
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
-import { siteConfig } from "./src/config.ts";
+import { clientIcons } from "./scripts/client-icons.mjs";
+import { publishedAssets } from "./scripts/published-assets.mjs";
+import { siteConfig, services, musicPlayerConfig, pioConfig } from "./src/config.ts";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
 import { pluginLanguageBadge } from "./src/plugins/expressive-code/language-badge.ts";
 import { AdmonitionComponent } from "./src/plugins/rehype-component-admonition.mjs";
@@ -37,9 +40,8 @@ export default defineConfig({
 	output: "static",
 
 	integrations: [
-		umami({
-			shareUrl: false,
-		}),
+		publishedAssets({ siteConfig, musicPlayerConfig, pioConfig }),
+		services.umami && umami({ shareUrl: false }),
 		swup({
 			theme: false,
 			animationClass: "transition-swup-",
@@ -114,7 +116,14 @@ export default defineConfig({
 		svelte({
 			preprocess: vitePreprocess(),
 		}),
-		sitemap(),
+		sitemap({
+			// 静态跳转页（旧文章链接和关闭的功能页）不参与索引。
+			filter(url) {
+				const pathname = decodeURIComponent(new URL(url).pathname);
+				const html = readFileSync("dist" + pathname + "index.html", "utf8");
+				return !html.includes('<meta name="robots" content="noindex"');
+			},
+		}),
 	],
 	markdown: {
 		remarkPlugins: [
@@ -167,6 +176,7 @@ export default defineConfig({
 		],
 	},
 	vite: {
+		define: { __LOCAL_ICONS__: JSON.stringify(clientIcons()) },
 		plugins: [tailwindcss()],
 		build: {
 			// 静态资源处理优化，防止小图片转 base64 导致 HTML 体积过大（可选，根据需要调整）

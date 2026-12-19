@@ -1,0 +1,19 @@
+---
+import { siteConfig } from "../../config";
+
+// 字体子集由生产构建的最后一步生成。开发预览沿用系统字体。
+const rules = Object.values(siteConfig.font ?? {}).flatMap((font) => {
+	if (!font?.fontFamily || !font.localFonts?.length) return [];
+	if (font.enableCompress && import.meta.env.DEV) return [];
+	const sources = font.localFonts.map((name: string) => {
+		const file = font.enableCompress ? name.replace(/\.ttf$/i, ".woff2") : name;
+		return 'url("/assets/font/' + encodeURIComponent(file) + '")';
+	});
+	return [
+		'@font-face{font-family:' + JSON.stringify(font.fontFamily) +
+		';src:' + sources.join(",") + ';font-weight:' + (font.fontWeight || 400) +
+		';font-display:swap}',
+	];
+});
+---
+{rules.length > 0 && <style is:inline set:html={rules.join("\n")} />}

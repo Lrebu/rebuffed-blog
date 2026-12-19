@@ -206,7 +206,8 @@ export class SakuraManager {
 
 		// 创建图片对象
 		this.img = new Image();
-		this.img.src = "/sakura.png"; // 使用樱花图片
+		const image = this.img;
+		image.src = "/sakura.png"; // 使用樱花图片
 
 		// 等待图片加载完成
 		await new Promise<void>((resolve, reject) => {
@@ -217,6 +218,7 @@ export class SakuraManager {
 			}
 		});
 
+		if (image !== this.img) return;
 		this.createCanvas();
 		this.createSakuraList();
 		this.startAnimation();
@@ -237,7 +239,7 @@ export class SakuraManager {
 		this.ctx = this.canvas.getContext("2d");
 
 		// 监听窗口大小变化
-		window.addEventListener("resize", this.handleResize.bind(this));
+		window.addEventListener("resize", this.handleResize);
 	}
 
 	// 创建樱花列表
@@ -300,7 +302,7 @@ export class SakuraManager {
 	}
 
 	// 处理窗口大小变化
-	private handleResize(): void {
+	private handleResize = () => {
 		if (this.canvas) {
 			this.canvas.width = window.innerWidth;
 			this.canvas.height = window.innerHeight;
@@ -309,6 +311,7 @@ export class SakuraManager {
 
 	// 停止樱花特效
 	stop(): void {
+		this.img = null;
 		if (this.animationId) {
 			cancelAnimationFrame(this.animationId);
 			this.animationId = null;
@@ -319,7 +322,7 @@ export class SakuraManager {
 			this.canvas = null;
 		}
 
-		window.removeEventListener("resize", this.handleResize.bind(this));
+		window.removeEventListener("resize", this.handleResize);
 		this.isRunning = false;
 	}
 

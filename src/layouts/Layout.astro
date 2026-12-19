@@ -1,4 +1,7 @@
 ---
+import SiteFonts from "@components/layout/SiteFonts.astro";
+import Analytics from "@components/layout/Analytics.astro";
+import { services } from "@/config";
 import ConfigCarrier from "@components/ConfigCarrier.astro";
 import MusicPlayer from "@components/widget/MusicPlayer.svelte";
 import Pio from "@components/widget/Pio.svelte"; // 使用 Svelte 版本的 Pio 组件
@@ -169,50 +172,11 @@ if (siteConfig.font) {
 	data-overlayscrollbars-initialize
 >
 	<head>
-		<!-- 第三方分析脚本 - 延迟加载优化 -->
-		<script is:inline>
-			// 使用 requestIdleCallback 延迟加载第三方脚本
-			function loadAnalytics() {
-				// Google Tag Manager
-				(function (w, d, s, l, i) {
-					w[l] = w[l] || [];
-					w[l].push({
-						"gtm.start": new Date().getTime(),
-						event: "gtm.js",
-					});
-					var f = d.getElementsByTagName(s)[0],
-						j = d.createElement(s),
-						dl = l != "dataLayer" ? "&l=" + l : "";
-					j.async = true;
-					j.src =
-						"https://www.googletagmanager.com/gtm.js?id=" + i + dl;
-					f.parentNode.insertBefore(j, f);
-				})(window, document, "script", "dataLayer", "GTM-KRX3XGVH");
-
-				// Clarity
-				(function (c, l, a, r, i, t, y) {
-					c[a] =
-						c[a] ||
-						function () {
-							(c[a].q = c[a].q || []).push(arguments);
-						};
-					t = l.createElement(r);
-					t.async = 1;
-					t.src = "https://www.clarity.ms/tag/" + i;
-					y = l.getElementsByTagName(r)[0];
-					y.parentNode.insertBefore(t, y);
-				})(window, document, "clarity", "script", "tjr3vkhj8i");
-			}
-
-			// 在浏览器空闲时加载，或者在 3 秒后加载
-			if ("requestIdleCallback" in window) {
-				requestIdleCallback(loadAnalytics, { timeout: 3000 });
-			} else {
-				setTimeout(loadAnalytics, 3000);
-			}
-		</script>
+		<Analytics />
+		<SiteFonts />
 
 		<title>{pageTitle}</title>
+		<link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
 		<meta charset="UTF-8" />
 		<meta name="description" content={description || pageTitle} />
 		{
@@ -383,13 +347,10 @@ if (siteConfig.font) {
 		style={bodyFontFamily ? `font-family: ${bodyFontFamily};` : ""}
 		data-overlayscrollbars-initialize
 	>
-		<noscript
-			><iframe
-				src="https://www.googletagmanager.com/ns.html?id=GTM-KRX3XGVH"
-				height="0"
-				width="0"
-				style="display:none;visibility:hidden"></iframe></noscript
-		>
+		{services.googleTagManager && (
+			<noscript><iframe src={"https://www.googletagmanager.com/ns.html?id=" + services.googleTagManager}
+				height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
+		)}
 		<!-- 页面顶部渐变高光效果 - 只在full和semifull模式下显示 -->
 		{shouldShowTopHighlight && <div class="top-gradient-highlight" />}
 
@@ -483,9 +444,8 @@ if (siteConfig.font) {
 	const BANNER_HEIGHT_HOME = BANNER_HEIGHT + BANNER_HEIGHT_EXTEND;
 
 	// const MAIN_PANEL_OVERLAPS_BANNER_HEIGHT = 3.5;
-	import { siteConfig } from "../config";
-	import { widgetConfigs } from "../config";
-	import { initSakura } from "../utils/sakura-manager";
+	import { sakuraConfig } from "../config";
+	import { initSakura, stopSakura, getSakuraStatus } from "../utils/sakura-manager";
 
 	// const setTimeout = window.setTimeout;
 	// @ts-ignore
@@ -648,201 +608,17 @@ function disableAnimation() {
 		});
 	}
 
-	function showBanner() {
-		// 使用requestAnimationFrame优化DOM操作
-		requestAnimationFrame(() => {
-			// Handle single image banner (desktop)
-			const banner = document.getElementById("banner");
-			if (banner) {
-				banner.classList.remove("opacity-0", "scale-105");
-			}
-
-			// Handle mobile single image banner - 使用与电脑端相同的逻辑
-			const mobileBanner = document.querySelector(
-				'.block.md\\:hidden[alt="Mobile banner image of the blog"]',
-			);
-			if (mobileBanner && !document.getElementById("banner-carousel")) {
-				// 移动端使用与电脑端相同的初始化逻辑
-				mobileBanner.classList.remove("opacity-0", "scale-105");
-				mobileBanner.classList.add("opacity-100");
-			}
-
-			// Handle carousel banner - 立即初始化，移除延迟
-			const carousel = document.getElementById("banner-carousel");
-			if (carousel) {
-				// 立即初始化轮播，移除延迟以改善流畅性
-				initCarousel();
-			}
-		});
-	}
-
-	function initCarousel() {
-		const carouselItems = document.querySelectorAll(".carousel-item");
-		// 根据屏幕尺寸过滤有效的轮播项
-		const isMobile = window.innerWidth < 768; // md breakpoint
-		const validItems = Array.from(carouselItems).filter((item) => {
-			if (isMobile) {
-				// 移动端：只显示有mobile图片的项目
-				return item.querySelector(".block.md\\:hidden");
-			} else {
-				// 桌面端/平板端：只显示有desktop图片的项目
-				return item.querySelector(".hidden.md\\:block");
-			}
-		});
-
-		if (validItems.length > 1 && siteConfig.banner.carousel?.enable) {
-			let currentIndex = 0;
-			const interval = siteConfig.banner.carousel?.interval || 6;
-			let carouselInterval: any;
-			let isPaused = false;
-
-			// 移动端触摸手势支持
-			let startX = 0;
-			let startY = 0;
-			let isSwiping = false;
-
-			const carousel = document.getElementById("banner-carousel");
-
-			// 切换图片的函数 - 基于有效项目
-			function switchToSlide(index: number) {
-				// 隐藏当前图片
-				const currentItem = validItems[currentIndex];
-				currentItem.classList.remove("opacity-100", "scale-100");
-				currentItem.classList.add("opacity-0", "scale-110");
-
-				// 更新索引
-				currentIndex = index;
-
-				// 显示新图片
-				const nextItem = validItems[currentIndex];
-				nextItem.classList.add("opacity-100", "scale-100");
-				nextItem.classList.remove("opacity-0", "scale-110");
-			}
-
-			// 初始化：隐藏所有图片，只显示第一张有效图片
-			carouselItems.forEach((item) => {
-				item.classList.add("opacity-0", "scale-110");
-				item.classList.remove("opacity-100", "scale-100");
-			});
-
-			// 显示第一张有效图片
-			if (validItems.length > 0) {
-				validItems[0].classList.add("opacity-100", "scale-100");
-				validItems[0].classList.remove("opacity-0", "scale-110");
-			}
-
-			// 移动端触摸事件
-			if (carousel && "ontouchstart" in window) {
-				carousel.addEventListener(
-					"touchstart",
-					(e) => {
-						startX = e.touches[0].clientX;
-						startY = e.touches[0].clientY;
-						isSwiping = false;
-						isPaused = true;
-						clearInterval(carouselInterval);
-					},
-					{ passive: true },
-				);
-
-				carousel.addEventListener(
-					"touchmove",
-					(e) => {
-						if (!startX || !startY) return;
-
-						const diffX = Math.abs(e.touches[0].clientX - startX);
-						const diffY = Math.abs(e.touches[0].clientY - startY);
-
-						// 判断是否为水平滑动
-						if (diffX > diffY && diffX > 30) {
-							isSwiping = true;
-							e.preventDefault();
-						}
-					},
-					{ passive: false },
-				);
-
-				carousel.addEventListener(
-					"touchend",
-					(e) => {
-						if (!startX || !startY || !isSwiping) {
-							isPaused = false;
-							startCarousel();
-							return;
-						}
-
-						const endX = e.changedTouches[0].clientX;
-						const diffX = startX - endX;
-
-						// 滑动距离超过50px才切换
-						if (Math.abs(diffX) > 50) {
-							if (diffX > 0) {
-								// 向左滑动，显示下一张
-								const nextIndex =
-									(currentIndex + 1) % validItems.length;
-								switchToSlide(nextIndex);
-							} else {
-								// 向右滑动，显示上一张
-								const prevIndex =
-									(currentIndex - 1 + validItems.length) %
-									validItems.length;
-								switchToSlide(prevIndex);
-							}
-						}
-
-						startX = 0;
-						startY = 0;
-						isSwiping = false;
-						isPaused = false;
-						// 重新开始自动轮播
-						startCarousel();
-					},
-					{ passive: true },
-				);
-			}
-
-			// 开始轮播的函数
-			function startCarousel() {
-				clearInterval(carouselInterval);
-				carouselInterval = setInterval(() => {
-					if (!isPaused) {
-						const nextIndex =
-							(currentIndex + 1) % validItems.length;
-						switchToSlide(nextIndex);
-					}
-				}, interval * 1000);
-			}
-
-			// 鼠标悬停暂停（桌面端）
-			if (carousel) {
-				carousel.addEventListener("mouseenter", () => {
-					isPaused = true;
-					clearInterval(carouselInterval);
-				});
-				carousel.addEventListener("mouseleave", () => {
-					isPaused = false;
-					startCarousel();
-				});
-			}
-
-			// 开始自动轮播
-			startCarousel();
+	const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+	function updateSakura() {
+		if (!sakuraConfig.enable || location.pathname !== "/" || reducedMotion.matches) {
+			stopSakura();
+		} else if (!getSakuraStatus()) {
+			initSakura(sakuraConfig);
 		}
 	}
-
-	function setupSakura() {
-		const sakuraConfig = (widgetConfigs as any)?.sakura;
-		if (!sakuraConfig || !sakuraConfig.enable) return;
-		if ((window as any).sakuraInitialized) return;
-		initSakura(sakuraConfig);
-		(window as any).sakuraInitialized = true;
-	}
-
-	if (document.readyState === "loading") {
-		document.addEventListener("DOMContentLoaded", setupSakura);
-	} else {
-		setupSakura();
-	}
+	updateSakura();
+	reducedMotion.addEventListener("change", updateSakura);
+	document.addEventListener("swup:page:view", updateSakura);
 
 	let fancyboxSelectors: string[] = [];
 	let Fancybox: any;
@@ -1325,7 +1101,6 @@ function disableAnimation() {
 	// 页面加载完成后初始化banner和轮播图
 	if (document.readyState === "loading") {
 		document.addEventListener("DOMContentLoaded", async () => {
-			showBanner();
 			// 初始化面板管理器
 			try {
 				await import("../utils/panel-manager.js");
@@ -1335,7 +1110,6 @@ function disableAnimation() {
 			}
 		});
 	} else {
-		showBanner();
 		// 页面已经加载完成，立即初始化面板管理器
 		(async () => {
 			try {

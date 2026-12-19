@@ -22,7 +22,7 @@ export function loadEnv() {
 				let value = match[2].trim();
 				// 移除引号
 				value = value.replace(/^["']|["']$/g, "");
-				process.env[key] = value;
+				process.env[key] ??= value;
 			}
 		});
 	}

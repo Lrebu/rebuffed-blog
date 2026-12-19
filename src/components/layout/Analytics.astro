@@ -1,0 +1,29 @@
+---
+import { services } from "../../config";
+const { googleTagManager, clarity } = services;
+---
+{(googleTagManager || clarity) && (
+	<script is:inline define:vars={{ googleTagManager, clarity }}>
+		function loadAnalytics() {
+			if (window.__analyticsStarted) return;
+			window.__analyticsStarted = true;
+			function load(src) {
+				const script = document.createElement("script");
+				script.async = true;
+				script.src = src;
+				document.head.append(script);
+			}
+			if (googleTagManager) {
+				window.dataLayer ||= [];
+				window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+				load("https://www.googletagmanager.com/gtm.js?id=" + googleTagManager);
+			}
+			if (clarity) {
+				window.clarity ||= function () { (window.clarity.q ||= []).push(arguments); };
+				load("https://www.clarity.ms/tag/" + clarity);
+			}
+		}
+		if (window.requestIdleCallback) requestIdleCallback(loadAnalytics, { timeout: 3000 });
+		else setTimeout(loadAnalytics, 3000);
+	</script>
+)}

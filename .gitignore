@@ -19,6 +19,7 @@ pnpm-debug.log*
 
 # content repository (independent mode)
 /content/
+/.content-stage-*/
 *.backup
 
 # Large zip files

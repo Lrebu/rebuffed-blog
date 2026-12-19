@@ -9,7 +9,7 @@ import { scanAlbums } from "../../../utils/album-scanner";
 
 // 检查相册页面是否启用
 if (!siteConfig.featurePages.albums) {
-	return Astro.redirect("/404/");
+	return Astro.redirect("/404.html", 301);
 }
 
 export const getStaticPaths = async () => {
@@ -27,7 +27,7 @@ interface Props {
 const { album } = Astro.props;
 
 if (!album) {
-	return Astro.redirect("/404/");
+	return Astro.redirect("/404.html", 301);
 }
 ---
 

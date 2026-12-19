@@ -21,6 +21,19 @@ import { LinkPreset } from "./types/config";
 // 定义站点语言
 const SITE_LANG = "zh_CN"; // 语言代码，例如：'en', 'zh_CN', 'ja' 等。
 const SITE_TIMEZONE = 8; //设置你的网站时区 from -12 to 12 default in UTC+8
+const bannerImages = {
+	desktop: [1, 2, 3, 4, 5].map((n) => "/assets/desktop-banner/" + n + ".webp"),
+	mobile: [1, 2, 3, 4, 5, 6].map((n) => "/assets/mobile-banner/" + n + ".webp"),
+};
+
+// 设为空字符串即可单独停用统计服务。仅填写自己管理的站点 ID。
+export const services = {
+	googleTagManager: "",
+	clarity: "",
+	umami: false,
+	remoteIcons: false,
+};
+
 export const siteConfig: SiteConfig = {
 	title: "rebuffed blog",
 	subtitle: "懒人blog",
@@ -51,11 +64,11 @@ export const siteConfig: SiteConfig = {
 	// 顶栏标题配置
 	navbarTitle: {
 		// 显示模式："text-icon" 显示图标+文本，"logo" 仅显示Logo
-		mode: "logo",
+		mode: "text-icon",
 		// 顶栏标题文本
-		text: "MizukiUI",
+		text: "rebuffed",
 		// 顶栏标题图标路径，默认使用 public/assets/home/home.png
-		icon: "assets/home/home.png",
+		icon: "assets/home/nav.webp",
 		// 网站Logo图片路径
 		logo: "assets/home/default-logo.png",
 	},
@@ -117,35 +130,19 @@ export const siteConfig: SiteConfig = {
 
 	banner: {
 		// 支持单张图片或图片数组，当数组长度 > 1 时自动启用轮播
-		src: {
-			desktop: [
-				"/assets/desktop-banner/1.jpg",
-				"/assets/desktop-banner/1.png",
-				"/assets/desktop-banner/2.png",
-				"/assets/desktop-banner/3.png",
-				"/assets/desktop-banner/4.png",
-			], // 桌面横幅图片
-			mobile: [
-				"/assets/mobile-banner/1.jpg",
-				"/assets/mobile-banner/2.jpg",
-				"/assets/mobile-banner/3.jpg",
-				"/assets/mobile-banner/4.jpg",
-				"/assets/mobile-banner/5.jpg",
-				"/assets/mobile-banner/6.jpg",
-			], // 移动横幅图片
-		}, // 使用本地横幅图片
+		src: bannerImages,
 
 		position: "center", // 等同于 object-position，仅支持 'top', 'center', 'bottom'。默认为 'center'
 
 		carousel: {
 			enable: true, // 为 true 时：为多张图片启用轮播。为 false 时：从数组中随机显示一张图片
-			interval: 1.5, // 轮播间隔时间（秒）
+			interval: 8, // 轮播间隔时间（秒）
 		},
 
 		waves: {
 			enable: true, // 是否启用水波纹效果（注意：此功能性能开销较大）
 			performanceMode: false, // 性能模式：减少动画复杂度(性能提升40%)
-			mobileDisable: false, // 移动端禁用
+			mobileDisable: true, // 移动端禁用
 		},
 
 		// PicFlow API支持(智能图片API)
@@ -228,24 +225,7 @@ export const siteConfig: SiteConfig = {
 	showLastModified: false, // 控制“上次编辑”卡片显示的开关
 };
 export const fullscreenWallpaperConfig: FullscreenWallpaperConfig = {
-	src: {
-		desktop: [
-			"/assets/desktop-banner/1.webp",
-			"/assets/desktop-banner/2.webp",
-			"/assets/desktop-banner/3.webp",
-			"/assets/desktop-banner/4.webp",
-			"/assets/desktop-banner/5.webp",
-			"/assets/desktop-banner/6.webp",
-		], // 桌面横幅图片
-		mobile: [
-			"/assets/mobile-banner/1.webp",
-			"/assets/mobile-banner/2.webp",
-			"/assets/mobile-banner/3.webp",
-			"/assets/mobile-banner/4.webp",
-			"/assets/mobile-banner/5.webp",
-			"/assets/mobile-banner/6.webp",
-		], // 移动横幅图片
-	}, // 使用本地横幅图片
+	src: bannerImages,
 	position: "center", // 壁纸位置，等同于 object-position
 	carousel: {
 		enable: true, // 启用轮播
@@ -587,7 +567,7 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 };
 
 export const sakuraConfig: SakuraConfig = {
-	enable: true, // 默认关闭樱花特效
+	enable: true, // 仅在首页播放，并遵循系统的减少动态效果设置
 	sakuraNum: 21, // 樱花数量
 	limitTimes: -1, // 樱花越界限制次数，-1为无限循环
 	size: {

@@ -1,6 +1,8 @@
 // 图标加载工具类
 // 提供可靠的Iconify图标加载解决方案
 
+import { services } from "../config";
+
 interface IconifyLoadOptions {
 	timeout?: number;
 	retryCount?: number;
@@ -27,6 +29,7 @@ class IconLoader {
 	 * 加载Iconify图标库
 	 */
 	async loadIconify(options: IconifyLoadOptions = {}): Promise<void> {
+		if (!services.remoteIcons) return;
 		const { timeout = 10000, retryCount = 3, retryDelay = 1000 } = options;
 
 		// 如果已经加载完成，直接返回

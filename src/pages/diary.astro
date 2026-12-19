@@ -7,7 +7,7 @@ import MainGridLayout from "../layouts/MainGridLayout.astro";
 
 // 检查日记页面是否启用
 if (!siteConfig.featurePages.diary) {
-	return Astro.redirect("/404/");
+	return Astro.redirect("/404.html", 301);
 }
 
 // 获取日记数据

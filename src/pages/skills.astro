@@ -18,7 +18,7 @@ import MainGridLayout from "../layouts/MainGridLayout.astro";
 
 // 检查技能页面是否启用
 if (!siteConfig.featurePages.skills) {
-	return Astro.redirect("/404/");
+	return Astro.redirect("/404.html", 301);
 }
 
 // const { lang } = Astro.props;
@@ -77,7 +77,7 @@ const getCategoryText = (category: string) => {
 	switch (category) {
 		case "embedded":
 			return i18n(I18nKey.skillsEmbedded);
-		case "system":
+		case "Programming":
 			return i18n(I18nKey.skillsSystem);
 		case "视觉":
 			return i18n(I18nKey.skillsVision);

@@ -26,14 +26,19 @@ const modeSwitchDisplay =
 // 检查是否为首页
 const isHomePage = Astro.url.pathname === "/" || Astro.url.pathname === "";
 
-let links: NavBarLink[] = navBarConfig.links.map(
-	(item: NavBarLink | LinkPreset): NavBarLink => {
-		if (typeof item === "number") {
-			return LinkPresets[item];
-		}
-		return item;
-	},
-);
+function visibleLinks(items: (NavBarLink | LinkPreset)[]): NavBarLink[] {
+	return items.flatMap((item) => {
+		const link = typeof item === "number" ? LinkPresets[item] : item;
+		const section = link.url.replace(/^\//, "").split("/")[0];
+		const features = siteConfig.featurePages;
+		if (features[section as keyof typeof features] === false) return [];
+		if (!link.children) return [link];
+		const children = visibleLinks(link.children);
+		return children.length ? [{ ...link, children }] : [];
+	});
+}
+
+const links = visibleLinks(navBarConfig.links);
 
 const rawLogo = siteConfig.navbarTitle?.logo || "/assets/home/default-logo.png";
 const logoSrc = rawLogo.match(/^(http|https|\/\/)/) ? rawLogo : url(rawLogo);
@@ -44,7 +49,7 @@ const iconSrc = rawIcon.match(/^(http|https|\/\/)/) ? rawIcon : url(rawIcon);
 <div id="navbar" class="z-50 onload-animation group" data-transparent-mode={navbarTransparentMode} data-is-home={isHomePage}>
     <div class="absolute h-8 left-0 right-0 -top-8 bg-(--card-bg) transition"></div> <!-- used for onload animation -->
     <div class:list={[className, "overflow-visible! max-w-(--page-width) h-18 mx-auto flex items-center justify-between px-4"]}>
-        <a href={url('/')} class="btn-plain scale-animation rounded-lg h-10 md:h-13 md:in-[.enable-banner]:h-10 md:in-[.enable-banner]:group-[.scrolled]:h-13 px-5 font-bold active:scale-95 shrink-0 transition-all duration-300">
+        <a href={url('/')} aria-label={siteConfig.title} class="site-brand btn-plain scale-animation rounded-lg h-10 md:h-13 md:in-[.enable-banner]:h-10 md:in-[.enable-banner]:group-[.scrolled]:h-13 px-5 font-bold active:scale-95 shrink-0 transition-all duration-300">
             <div class="flex flex-row items-center text-md">
 				{/* 使用navbarTitle配置或默认配置 */}
                 {siteConfig.navbarTitle ? (
@@ -53,7 +58,7 @@ const iconSrc = rawIcon.match(/^(http|https|\/\/)/) ? rawIcon : url(rawIcon);
                     ) : (
                         <>
                             <img src={iconSrc} alt={siteConfig.navbarTitle.text} class="h-7 w-7 mr-2 object-contain" loading="lazy" />
-                            <span>{siteConfig.navbarTitle.text}</span>
+                            <span class="brand-name">{siteConfig.navbarTitle.text}</span>
                         </>
                     )
                 ) : (

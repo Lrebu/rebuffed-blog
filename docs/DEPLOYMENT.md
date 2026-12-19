@@ -63,23 +63,9 @@ export default defineConfig({
    - Settings → Secrets and variables → Actions → New repository secret
    - 添加 `CONTENT_REPO_URL`: `https://github.com/your-username/Mizuki-Content.git`
 
-2. **修改 `.github/workflows/deploy.yml`**:
+2. 在仓库 Settings → Secrets and variables → Actions → Variables 中增加 `ENABLE_CONTENT_SYNC`，值设为 `true`。工作流已读取该变量和仓库地址。PR 检查仅使用本地内容。
 
-取消注释环境变量部分:
-```yaml
-- name: Build site
-  run: pnpm run build
-  env:
-    ENABLE_CONTENT_SYNC: true
-    CONTENT_REPO_URL: ${{ secrets.CONTENT_REPO_URL }}
-    USE_SUBMODULE: true
-```
-
-3. **私有内容仓库配置**:
-
-**同账号私有仓库** (推荐):
-- 无需额外配置
-- 自动使用 `GITHUB_TOKEN` 访问
+3. 私有仓库需要提前为构建环境配置内容仓库的读取权限。同一账号下的不同仓库也需要单独授权。
 
 **跨账号私有仓库 (SSH)**:
 ```yaml
@@ -120,13 +106,12 @@ export default defineConfig({
 
 ### 工作流说明
 
-项目包含三个工作流:
+当前使用 Node.js 24 和 pnpm 10.22.0，分别由 `.nvmrc` 和 `package.json` 指定。安装采用 `pnpm install --frozen-lockfile`。
 
-| 工作流 | 触发条件 | 功能 |
-|--------|---------|------|
-| `build.yml` | Push/PR 到 main | CI 测试，检查构建 |
-| `deploy.yml` | Push 到 main | 构建并部署到 pages 分支 |
-| `format.yml` | Push/PR | 代码格式和质量检查 |
+| 工作流 | 功能 |
+|--------|------|
+| `deploy.yml` | 类型检查、构建、检查生成的页面。仅 main 分支的非 PR 任务将同一份产物部署到 pages 分支 |
+| `biome.yml` | 代码质量检查 |
 
 ---
 
@@ -270,28 +255,7 @@ USE_SUBMODULE=false  # ⚠️ Cloudflare Pages 默认不支持 submodule
 
 ## 🔄 自动同步机制
 
-所有部署平台都使用相同的自动同步机制：
-
-```json
-// package.json
-{
-  "scripts": {
-    "prebuild": "node scripts/sync-content.js || true"
-  }
-}
-```
-
-**工作原理**:
-1. `pnpm build` 执行前自动运行 `prebuild` 钩子
-2. 检查 `ENABLE_CONTENT_SYNC` 环境变量
-3. 如果为 `true`，从远程仓库同步内容到 `src/content/` 和 `public/images/`
-4. 如果为 `false` 或未设置，跳过同步，使用本地内容
-5. `|| true` 确保同步失败不会中断构建
-
-**优势**:
-- ✅ 统一的构建命令，无需修改配置
-- ✅ 自动兼容所有部署模式
-- ✅ 同步失败不影响构建（回退到本地内容）
+请使用 `pnpm build`。默认构建仓库内的文章。只有设置 `ENABLE_CONTENT_SYNC=true` 后才使用独立内容，失败时停止构建。详见[本站维护说明](./SITE.md)。
 
 ---
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-import Icon from "@iconify/svelte";
+import Icon from "@utils/client-icons";
 import { onDestroy, onMount } from "svelte";
 import { slide } from "svelte/transition";
 // 从配置文件中导入音乐播放器配置
@@ -25,8 +25,8 @@ let meting_type = musicPlayerConfig.type ?? "playlist";
 let isPlaying = false;
 // 播放器是否展开，默认为 false
 let isExpanded = false;
-// 播放器是否隐藏，默认为 false
-let isHidden = false;
+// 首次展开时再请求歌单，避免影响文章加载。
+let isHidden = true;
 // 是否显示播放列表，默认为 false
 let showPlaylist = false;
 // 当前播放时间，默认为 0
@@ -54,8 +54,8 @@ let showError = false;
 
 // 当前歌曲信息
 let currentSong = {
-	title: "Sample Song",
-	artist: "Sample Artist",
+	title: i18n(Key.unknownSong),
+	artist: "",
 	cover: "/favicon/favicon.ico",
 	url: "",
 	duration: 0,
@@ -137,7 +137,7 @@ async function fetchMetingPlaylist() {
 		.replace(":auth", "")
 		.replace(":r", Date.now().toString());
 	try {
-		const res = await fetch(apiUrl);
+		const res = await fetch(apiUrl, { signal: AbortSignal.timeout(10000) });
 		if (!res.ok) throw new Error("meting api error");
 		const list = await res.json();
 		playlist = list.map((song: any) => {
@@ -155,11 +155,11 @@ async function fetchMetingPlaylist() {
 				duration: dur,
 			};
 		});
-		if (playlist.length > 0) {
-			loadSong(playlist[0]);
-		}
+		if (!playlist.length) throw new Error("Empty playlist");
+		loadSong(playlist[0]);
 		isLoading = false;
 	} catch (e) {
+		isHidden = true;
 		showErrorMessage(i18n(Key.musicPlayerErrorPlaylist));
 		isLoading = false;
 	}
@@ -184,6 +184,10 @@ function toggleExpanded() {
 
 function toggleHidden() {
 	isHidden = !isHidden;
+	if (!isHidden && mode === "meting" && !playlist.length && !isLoading) {
+		isLoading = true;
+		fetchMetingPlaylist();
+	}
 	if (isHidden) {
 		isExpanded = false;
 		showPlaylist = false;
@@ -417,9 +421,7 @@ onMount(() => {
 	if (!musicPlayerConfig.enable) {
 		return;
 	}
-	if (mode === "meting") {
-		fetchMetingPlaylist();
-	} else {
+	if (mode === "local") {
 		// 使用本地播放列表，不发送任何API请求
 		playlist = [...localPlaylist];
 		if (playlist.length > 0) {
@@ -441,7 +443,7 @@ onDestroy(() => {
 
 <audio
 	bind:this={audio}
-	src={getAssetPath(currentSong.url)}
+	src={currentSong.url ? getAssetPath(currentSong.url) : undefined}
 	bind:volume
 	bind:muted={isMuted}
 	on:play={() => isPlaying = true}
@@ -492,7 +494,7 @@ onDestroy(() => {
          tabindex="0"
          aria-label={i18n(Key.musicPlayerShow)}>
         {#if isLoading}
-            <Icon icon="eos-icons:loading" class="text-white text-lg" />
+            <Icon icon="material-symbols:progress-activity" class="text-white text-lg" />
         {:else if isPlaying}
             <div class="flex space-x-0.5">
                 <div class="w-0.5 h-3 bg-white rounded-full animate-pulse"></div>
@@ -521,13 +523,13 @@ onDestroy(() => {
                  role="button"
                  tabindex="0"
                  aria-label={isPlaying ? i18n(Key.musicPlayerPause) : i18n(Key.musicPlayerPlay)}>
-                <img src={getAssetPath(currentSong.cover)} alt={i18n(Key.musicPlayerCover)}
+                <img src={getAssetPath(currentSong.cover || "/favicon/favicon.ico")} alt={i18n(Key.musicPlayerCover)}
                      class="w-full h-full object-cover transition-transform duration-300"
                      class:spinning={isPlaying && !isLoading}
                      class:animate-pulse={isLoading} />
                 <div class="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
                     {#if isLoading}
-                        <Icon icon="eos-icons:loading" class="text-white text-xl" />
+                        <Icon icon="material-symbols:progress-activity" class="text-white text-xl" />
                     {:else if isPlaying}
                         <Icon icon="material-symbols:pause" class="text-white text-xl" />
                     {:else}
@@ -570,7 +572,7 @@ onDestroy(() => {
          class:pointer-events-none={!isExpanded}>
         <div class="flex items-center gap-4 mb-4">
             <div class="cover-container relative w-16 h-16 rounded-full overflow-hidden shrink-0">
-                <img src={getAssetPath(currentSong.cover)} alt={i18n(Key.musicPlayerCover)}
+                <img src={getAssetPath(currentSong.cover || "/favicon/favicon.ico")} alt={i18n(Key.musicPlayerCover)}
                      class="w-full h-full object-cover transition-transform duration-300"
                      class:spinning={isPlaying && !isLoading}
                      class:animate-pulse={isLoading} />
@@ -638,7 +640,7 @@ onDestroy(() => {
                     disabled={isLoading}
                     on:click={togglePlay}>
                 {#if isLoading}
-                    <Icon icon="eos-icons:loading" class="text-xl" />
+                    <Icon icon="material-symbols:progress-activity" class="text-xl" />
                 {:else if isPlaying}
                     <Icon icon="material-symbols:pause" class="text-xl" />
                 {:else}

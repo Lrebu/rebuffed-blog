@@ -1,11 +1,13 @@
 # 🌸 Mizuki
+
+[本站写作、构建、服务开关与独立内容说明](./docs/SITE.md)
 <img align='right' src='logo.png' width='200px' alt="Mizuki logo">
 
 一个现代化、功能丰富的静态博客模板，基于 [Astro](https://astro.build) 构建，具有先进的功能和精美的设计。
 
-[![Node.js >= 20](https://img.shields.io/badge/node.js-%3E%3D20-brightgreen)](https://nodejs.org/)
-[![pnpm >= 9](https://img.shields.io/badge/pnpm-%3E%3D9-blue)](https://pnpm.io/)
-[![Astro](https://img.shields.io/badge/Astro-5.15.3-orange)](https://astro.build/)
+[![Node.js 24](https://img.shields.io/badge/node.js-24-brightgreen)](https://nodejs.org/)
+[![pnpm 10.22.0](https://img.shields.io/badge/pnpm-10.22.0-blue)](https://pnpm.io/)
+[![Astro](https://img.shields.io/badge/Astro-5.17.1-orange)](https://astro.build/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9.2-blue)](https://www.typescriptlang.org/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg?logo=apache)](https://opensource.org/licenses/Apache-2.0)
 

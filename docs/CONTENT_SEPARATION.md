@@ -325,9 +325,9 @@ CONTENT_REPO_URL=https://YOUR_TOKEN@github.com/your-username/Mizuki-Content-Priv
 ### 快速配置
 
 所有部署平台都使用相同的自动同步机制:
-- ✅ `pnpm build` 执行前自动运行 `prebuild` 钩子
+- ✅ 由 scripts/site.mjs 在检查、开发和构建前同步
 - ✅ 根据 `ENABLE_CONTENT_SYNC` 决定是否同步内容
-- ✅ 同步失败不会中断构建,回退到本地内容
+- ✅ 启用外部内容后同步失败会中止构建，防止发布错误的文章
 
 **只需配置环境变量,无需修改构建命令!**
 
@@ -367,7 +367,6 @@ CONTENT_REPO_URL=https://YOUR_TOKEN@github.com/your-username/Mizuki-Content-Priv
 |------|------|
 | `pnpm run init-content` | 运行交互式初始化向导 |
 | `pnpm run sync-content` | 手动同步内容仓库 |
-| `pnpm run check-env` | 检查环境变量配置 |
 | `pnpm dev` | 启动开发服务器 (自动同步) |
 | `pnpm build` | 构建项目 (自动同步) |
 
@@ -378,7 +377,7 @@ CONTENT_REPO_URL=https://YOUR_TOKEN@github.com/your-username/Mizuki-Content-Priv
 - `pnpm dev` - 开发前自动同步
 - `pnpm build` - 构建前自动同步
 
-同步失败不会中断开发,会显示警告并继续。
+外部内容不可用时命令会停止。设置 ENABLE_CONTENT_SYNC=false 可以明确切回本地内容。
 
 ---
 
@@ -456,7 +455,7 @@ ssh -T git@github.com
 
 4. 运行检查命令
    ```bash
-   pnpm run check-env
+   pnpm run sync-content
    ```
 
 ### 问题 5: 内容同步失败
@@ -520,6 +519,6 @@ git clone https://github.com/your-username/Mizuki-Content.git content
 
 - 查看 [GitHub Issues](https://github.com/matsuzaka-yuki/Mizuki/issues)
 - 阅读 [完整文档](../README.zh.md)
-- 运行 `pnpm run check-env` 检查配置
+- 运行 `pnpm run sync-content` 检查配置
 
 祝你使用愉快! 🎉

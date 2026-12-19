@@ -1,6 +1,7 @@
 /* This is a script to create a new post markdown file with front-matter */
 
 import fs from "fs";
+import { contentDir, external, root } from "./content-repo.mjs";
 import path from "path";
 
 function getDate() {
@@ -28,8 +29,10 @@ if (!fileExtensionRegex.test(fileName)) {
 	fileName += ".md";
 }
 
-const targetDir = "./src/content/posts/";
-const fullPath = path.join(targetDir, fileName);
+const targetDir = external ? path.join(contentDir, "posts") : path.join(root, "src/content/posts");
+if (external && !fs.existsSync(targetDir)) throw new Error("Run pnpm sync-content first.");
+const fullPath = path.resolve(targetDir, fileName);
+if (!fullPath.startsWith(targetDir + path.sep)) throw new Error("Expected a path inside posts/");
 
 if (fs.existsSync(fullPath)) {
 	console.error(`Error: File ${fullPath} already exists `);
@@ -54,6 +57,6 @@ lang: ''
 ---
 `;
 
-fs.writeFileSync(path.join(targetDir, fileName), content);
+fs.writeFileSync(fullPath, content, { flag: "wx" });
 
 console.log(`Post ${fullPath} created`);

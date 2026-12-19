@@ -221,7 +221,7 @@ export const ja: Translation = {
 	[Key.skills]: "スキル",
 	[Key.skillsSubtitle]: "技術スキルと専門知識",
 	[Key.skillsEmbedded]: "組み込み開発",
-	[Key.skillsSystem]: "システム開発",
+	[Key.skillsSystem]: "プログラミング言語",
 	[Key.skillsVision]: "マシンビジョン",
 	[Key.skillsTools]: "開発ツール",
 	[Key.skillsOther]: "その他のスキル",
