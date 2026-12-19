@@ -5,7 +5,7 @@
   <link href="https://blog.rebuffed.cloud/" rel="alternate" type="text/html"/>
   <link href="https://blog.rebuffed.cloud/atom.xml" rel="self" type="application/atom+xml"/>
   <id>https://blog.rebuffed.cloud/</id>
-  <updated>2026-12-19T10:50:13.112Z</updated>
+  <updated>2026-12-19T11:11:03.963Z</updated>
   <language>zh_CN</language>
   <entry>
     <title>电赛25E题：基于01科技K230的视觉方案</title>
@@ -626,22 +626,6 @@ while True:
     <category term="视觉"></category>
   </entry>
   <entry>
-    <title>电控板块第一篇文章</title>
-    <link href="https://blog.rebuffed.cloud/posts/Electronic-control-test/" rel="alternate" type="text/html"/>
-    <id>https://blog.rebuffed.cloud/posts/Electronic-control-test/</id>
-    <published>2026-02-27T00:00:00.000Z</published>
-    <updated>2026-02-27T00:00:00.000Z</updated>
-    <summary>这是电控板块的第一篇文章，仅仅用来测试功能</summary>
-    <content type="html"><![CDATA[<h2>代码</h2>
-<pre><code>这是电控板块的第一篇文章，仅仅用来测试功能
-</code></pre>
-]]></content>
-    <author>
-      <name>rebuffed</name>
-    </author>
-    <category term="电控"></category>
-  </entry>
-  <entry>
     <title>Linux板块第一篇文章</title>
     <link href="https://blog.rebuffed.cloud/posts/linux-test-1/" rel="alternate" type="text/html"/>
     <id>https://blog.rebuffed.cloud/posts/linux-test-1/</id>
@@ -656,6 +640,22 @@ while True:
       <name>rebuffed</name>
     </author>
     <category term="Linux"></category>
+  </entry>
+  <entry>
+    <title>电控板块第一篇文章</title>
+    <link href="https://blog.rebuffed.cloud/posts/Electronic-control-test/" rel="alternate" type="text/html"/>
+    <id>https://blog.rebuffed.cloud/posts/Electronic-control-test/</id>
+    <published>2026-02-27T00:00:00.000Z</published>
+    <updated>2026-02-27T00:00:00.000Z</updated>
+    <summary>这是电控板块的第一篇文章，仅仅用来测试功能</summary>
+    <content type="html"><![CDATA[<h2>代码</h2>
+<pre><code>这是电控板块的第一篇文章，仅仅用来测试功能
+</code></pre>
+]]></content>
+    <author>
+      <name>rebuffed</name>
+    </author>
+    <category term="电控"></category>
   </entry>
   <entry>
     <title>视觉板块第一篇文章</title>

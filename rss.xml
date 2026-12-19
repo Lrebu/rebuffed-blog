@@ -603,11 +603,11 @@ while True:
     if frame_count % 50 == 0:
         gc.collect()
 &lt;/code&gt;&lt;/pre&gt;
-</content:encoded></item><item><title>电控板块第一篇文章</title><link>https://blog.rebuffed.cloud/posts/Electronic-control-test/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/Electronic-control-test/</guid><description>这是电控板块的第一篇文章，仅仅用来测试功能</description><pubDate>Fri, 27 Feb 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h2&gt;代码&lt;/h2&gt;
-&lt;pre&gt;&lt;code&gt;这是电控板块的第一篇文章，仅仅用来测试功能
-&lt;/code&gt;&lt;/pre&gt;
 </content:encoded></item><item><title>Linux板块第一篇文章</title><link>https://blog.rebuffed.cloud/posts/linux-test-1/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/linux-test-1/</guid><description>这是Linux板块的第一篇文章，仅仅用来测试功能</description><pubDate>Fri, 27 Feb 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h2&gt;代码&lt;/h2&gt;
 &lt;pre&gt;&lt;code&gt;这是Linux板块的第一篇文章，仅仅用来测试功能
+&lt;/code&gt;&lt;/pre&gt;
+</content:encoded></item><item><title>电控板块第一篇文章</title><link>https://blog.rebuffed.cloud/posts/Electronic-control-test/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/Electronic-control-test/</guid><description>这是电控板块的第一篇文章，仅仅用来测试功能</description><pubDate>Fri, 27 Feb 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h2&gt;代码&lt;/h2&gt;
+&lt;pre&gt;&lt;code&gt;这是电控板块的第一篇文章，仅仅用来测试功能
 &lt;/code&gt;&lt;/pre&gt;
 </content:encoded></item><item><title>视觉板块第一篇文章</title><link>https://blog.rebuffed.cloud/posts/encrypted-example/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/encrypted-example/</guid><description>这是视觉板块下的第一篇文章，仅仅用来测试功能</description><pubDate>Fri, 27 Feb 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h2&gt;代码&lt;/h2&gt;
 &lt;pre&gt;&lt;code&gt;这是视觉板块下的第一篇文章，仅仅用来测试功能
