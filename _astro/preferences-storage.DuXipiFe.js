@@ -1,0 +1,1 @@
+var t=new Map;function n(e){if(t.has(e))return t.get(e)??null;try{return localStorage.getItem(e)}catch{return null}}function a(e,r){try{localStorage.setItem(e,r),t.delete(e)}catch{typeof window<"u"&&t.set(e,r)}}function c(e){try{localStorage.removeItem(e),t.delete(e)}catch{typeof window<"u"&&t.set(e,null)}}export{n,a as r,c as t};

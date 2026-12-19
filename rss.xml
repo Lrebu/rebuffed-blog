@@ -1,41 +1,19 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>rebuffed blog</title><description>懒人blog</description><link>https://blog.rebuffed.cloud/</link><language>zh_CN</language><item><title>电赛25E题：基于01科技K230的视觉方案</title><link>https://blog.rebuffed.cloud/posts/25e-k230-vision/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/25e-k230-vision/</guid><description>分享一下基于k230的视觉方案</description><pubDate>Sun, 01 Mar 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;这是一篇分享K230视觉方案的文章，如有错误指正或优化建议请发送至1599161405@qq.com。
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>rebuffed blog</title><description>懒人blog</description><link>https://blog.rebuffed.cloud/</link><language>zh-CN</language><item><title>电赛25E题：基于01科技K230的视觉方案</title><link>https://blog.rebuffed.cloud/posts/25e-k230-vision/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/25e-k230-vision/</guid><description>分享一下基于k230的视觉方案</description><pubDate>Sun, 01 Mar 2026 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;这是一篇分享K230视觉方案的文章，如有错误指正或优化建议请发送至&lt;a href=&quot;mailto:1599161405@qq.com&quot;&gt;1599161405@qq.com&lt;/a&gt;。
 （完整代码在文末）&lt;/p&gt;
-&lt;h2&gt;设计思路&lt;/h2&gt;
-&lt;p&gt;下面是本方案的设计思路，接下来分模块地对各个部分进行介绍。&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;摄像头采集 → 矩形检测 → 几何验证 → 透视校正中心 → EMA 平滑追踪 → UART 发送偏移量
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;全局参数&lt;/h2&gt;
-&lt;p&gt;参数这一块先不太深入讲东西，主要目的是让大家有个印象。&lt;/p&gt;
-&lt;h3&gt;1.分辨率参数&lt;/h3&gt;
-&lt;pre&gt;&lt;code&gt;IMG_W, IMG_H = 320, 240        # 图像分辨率
-IDE_w, IDE_h = 800, 480        # IDE窗口分辨率
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h3&gt;2.画面中心参数&lt;/h3&gt;
-&lt;pre&gt;&lt;code&gt;IMG_CX, IMG_CY = IMG_W // 2, IMG_H // 2   # 画面中心坐标 (160, 120)
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h3&gt;3.串口通信参数&lt;/h3&gt;
-&lt;p&gt;设置发送时间间隔为30ms（为了和云台主控上串口接收的频率一致，如有其他要求，请自行修改）&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;SEND_INTERVAL_MS = 30           # 串口发送最小间隔（毫秒）
-last_send_time = ticks_ms()     # 上次发送的时间戳
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h3&gt;4.Canny边缘检测与轮廓逼近参数&lt;/h3&gt;
-&lt;p&gt;这些参数大家先有个印象即可，后面会着重讲，尽量给大家讲明白。&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;canny_thresh1      = 50         # Canny 低阈值
-canny_thresh2      = 150        # Canny 高阈值
-approx_epsilon     = 0.04       # 轮廓逼近精度（周长的比例系数）
-area_min_ratio     = 0.001      # 最小面积占图像面积的比例
-max_angle_cos      = 0.3        # 轮廓逼近后角点的最大余弦值
-gaussian_blur_size = 5          # 高斯模糊核大小（5×5）
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h3&gt;5.矩形验证阈值&lt;/h3&gt;
-&lt;pre&gt;&lt;code&gt;RECT_MIN_SIDE   = 20       # 最短边最小像素长度
-RECT_ASPECT_MIN = 0.45     # 最短边与最长边之比的下限
-RECT_SIDE_RATIO = 0.3      # 对边长度差异容忍比例
-RECT_ANGLE_TOL  = 25       # 单角偏离 90° 的最大容差（度）
-RECT_DIAG_RATIO = 0.15     # 两条对角线长度差异容忍比例
-RECT_AREA_MIN   = 800      # 最小面积（最短边 × 最长边）
-&lt;/code&gt;&lt;/pre&gt;
-&lt;table&gt;
+&lt;section&gt;&lt;h2&gt;设计思路&lt;a href=&quot;#设计思路&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;下面是本方案的设计思路，接下来分模块地对各个部分进行介绍。&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;摄像头采集 → 矩形检测 → 几何验证 → 透视校正中心 → EMA 平滑追踪 → UART 发送偏移量&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;
+&lt;section&gt;&lt;h2&gt;全局参数&lt;a href=&quot;#全局参数&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;参数这一块先不太深入讲东西，主要目的是让大家有个印象。&lt;/p&gt;&lt;section&gt;&lt;h3&gt;1.分辨率参数&lt;a href=&quot;#1分辨率参数&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;IMG_W&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;IMG_H&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; 320&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;240&lt;/span&gt;&lt;span&gt;        # 图像分辨率&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;IDE_w&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;IDE_h&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; 800&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;480&lt;/span&gt;&lt;span&gt;        # IDE窗口分辨率&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;&lt;section&gt;&lt;h3&gt;2.画面中心参数&lt;a href=&quot;#2画面中心参数&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;IMG_CX&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;IMG_CY&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; IMG_W&lt;/span&gt;&lt;span&gt; //&lt;/span&gt;&lt;span&gt; 2&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;IMG_H&lt;/span&gt;&lt;span&gt; //&lt;/span&gt;&lt;span&gt; 2&lt;/span&gt;&lt;span&gt;   # 画面中心坐标 (160, 120)&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;&lt;section&gt;&lt;h3&gt;3.串口通信参数&lt;a href=&quot;#3串口通信参数&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;设置发送时间间隔为30ms（为了和云台主控上串口接收的频率一致，如有其他要求，请自行修改）&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;SEND_INTERVAL_MS&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; 30&lt;/span&gt;&lt;span&gt;           # 串口发送最小间隔（毫秒）&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;last_send_time &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; ticks_ms()     &lt;/span&gt;&lt;span&gt;# 上次发送的时间戳&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;&lt;section&gt;&lt;h3&gt;4.Canny边缘检测与轮廓逼近参数&lt;a href=&quot;#4canny边缘检测与轮廓逼近参数&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;这些参数大家先有个印象即可，后面会着重讲，尽量给大家讲明白。&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;canny_thresh1      &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 50&lt;/span&gt;&lt;span&gt;         # Canny 低阈值&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;canny_thresh2      &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 150&lt;/span&gt;&lt;span&gt;        # Canny 高阈值&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;approx_epsilon     &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0.04&lt;/span&gt;&lt;span&gt;       # 轮廓逼近精度（周长的比例系数）&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;area_min_ratio     &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0.001&lt;/span&gt;&lt;span&gt;      # 最小面积占图像面积的比例&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;max_angle_cos      &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0.3&lt;/span&gt;&lt;span&gt;        # 轮廓逼近后角点的最大余弦值&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;gaussian_blur_size &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 5&lt;/span&gt;&lt;span&gt;          # 高斯模糊核大小（5×5）&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;&lt;section&gt;&lt;h3&gt;5.矩形验证阈值&lt;a href=&quot;#5矩形验证阈值&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;RECT_MIN_SIDE&lt;/span&gt;&lt;span&gt;   =&lt;/span&gt;&lt;span&gt; 20&lt;/span&gt;&lt;span&gt;       # 最短边最小像素长度&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;RECT_ASPECT_MIN&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; 0.45&lt;/span&gt;&lt;span&gt;     # 最短边与最长边之比的下限&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;RECT_SIDE_RATIO&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; 0.3&lt;/span&gt;&lt;span&gt;      # 对边长度差异容忍比例&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;RECT_ANGLE_TOL&lt;/span&gt;&lt;span&gt;  =&lt;/span&gt;&lt;span&gt; 25&lt;/span&gt;&lt;span&gt;       # 单角偏离 90° 的最大容差（度）&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;RECT_DIAG_RATIO&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; 0.15&lt;/span&gt;&lt;span&gt;     # 两条对角线长度差异容忍比例&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;RECT_AREA_MIN&lt;/span&gt;&lt;span&gt;   =&lt;/span&gt;&lt;span&gt; 800&lt;/span&gt;&lt;span&gt;      # 最小面积（最短边 × 最长边）&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;div&gt;&lt;table&gt;
 &lt;thead&gt;
 &lt;tr&gt;
 &lt;th&gt;参数&lt;/th&gt;
@@ -64,120 +42,63 @@ RECT_AREA_MIN   = 800      # 最小面积（最短边 × 最长边）
 &lt;td&gt;矩形对角线应近似等长&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
-&lt;/table&gt;
-&lt;h2&gt;核心函数讲解&lt;/h2&gt;
-&lt;p&gt;接下来为大家讲解几个比较重要的函数&lt;/p&gt;
-&lt;h3&gt;validate_rect(corners) — 矩形验证&lt;/h3&gt;
-&lt;p&gt;这个函数作用是根据接收到的4个角点坐标，来验证四个角点链接形成的四边形是否为矩形。&lt;/p&gt;
-&lt;h4&gt;1.计算边向量和边长&lt;/h4&gt;
-&lt;pre&gt;&lt;code&gt;for i in range(4):
-    dx = corners[(i+1)%4][0] - corners[i][0]
-    dy = corners[(i+1)%4][1] - corners[i][1]
-    vectors.append((dx, dy))
-    sides.append(math.sqrt(dx*dx + dy*dy))
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;在接收到4个角点坐标后，计算出四边形四条边的方向向量的坐标&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;dx = corners[(i+1)%4][0] - corners[i][0]
-dy = corners[(i+1)%4][1] - corners[i][1]
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;其中orners是角点列表，vectors是边向量列表，sides是存储边长的列表&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;corners = [(x0, y0), (x1, y1), (x2, y2), (x3, y3)] # 索引:分别是0，1，2，3，4
-vectors和sides同理
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h4&gt;2.四重检查&lt;/h4&gt;
-&lt;p&gt;这一步的目的是通过多重限制，筛选掉不符合要求的矩形&lt;/p&gt;
-&lt;p&gt;1.最短边长度&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;if min_s &amp;lt; RECT_MIN_SIDE:
-    return False, 0
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;这一步的目的是筛选掉太小的矩形。&lt;/p&gt;
-&lt;p&gt;2.最小面积&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;if max_s * min_s &amp;lt; RECT_AREA_MIN:
-    return False, 0
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;这一步的目的也是筛选掉太小的矩形，但是第一步是从边长长度来筛选，第二步是从面积大小来筛选。&lt;/p&gt;
-&lt;p&gt;3.宽高比&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;if min_s / max_s &amp;lt; RECT_ASPECT_MIN:
-    return False, 0
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;这一步目的是筛选掉太细长的矩形，短边/长边 ≥ 0.45，至于为什么不是短边/长边=1，因为在透视下四边形可能是梯形等，所以要留够误差。&lt;/p&gt;
-&lt;p&gt;4.对边等长&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;if abs(sides[0] - sides[2]) / max_s &amp;gt; RECT_SIDE_RATIO:
-    return False, 0
-if abs(sides[1] - sides[3]) / max_s &amp;gt; RECT_SIDE_RATIO:
-    return False, 0
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;这一步目的是限制四边形对边大致相等，同时留够误差，原因和上一步一样&lt;/p&gt;
-&lt;h4&gt;3.内角验证&lt;/h4&gt;
-&lt;pre&gt;&lt;code&gt;dot = -(v1[0] * v2[0] + v1[1] * v2[1])
-cos_a = dot / (m1 * m2)
-angle = math.degrees(math.acos(cos_a))
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;这一步是计算相邻内角。
+&lt;/table&gt;&lt;/div&gt;&lt;/section&gt;&lt;/section&gt;
+&lt;section&gt;&lt;h2&gt;核心函数讲解&lt;a href=&quot;#核心函数讲解&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;接下来为大家讲解几个比较重要的函数&lt;/p&gt;&lt;section&gt;&lt;h3&gt;validate_rect(corners) — 矩形验证&lt;a href=&quot;#validate_rectcorners--矩形验证&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;这个函数作用是根据接收到的4个角点坐标，来验证四个角点链接形成的四边形是否为矩形。&lt;/p&gt;&lt;section&gt;&lt;h4&gt;1.计算边向量和边长&lt;a href=&quot;#1计算边向量和边长&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h4&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; i &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; range&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    dx &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[(i&lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;span&gt;%&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[i][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    dy &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[(i&lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;span&gt;%&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[i][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    vectors.append((dx, dy))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    sides.append(math.sqrt(dx&lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt;dx &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; dy&lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt;dy))&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;在接收到4个角点坐标后，计算出四边形四条边的方向向量的坐标&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;dx &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[(i&lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;span&gt;%&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[i][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;dy &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[(i&lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;span&gt;%&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[i][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;其中orners是角点列表，vectors是边向量列表，sides是存储边长的列表&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;corners &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; [(x0, y0), (x1, y1), (x2, y2), (x3, y3)] &lt;/span&gt;&lt;span&gt;# 索引:分别是0，1，2，3，4&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;vectors和sides同理&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;2.四重检查&lt;a href=&quot;#2四重检查&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h4&gt;&lt;p&gt;这一步的目的是通过多重限制，筛选掉不符合要求的矩形&lt;/p&gt;&lt;p&gt;1.最短边长度&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;if&lt;/span&gt;&lt;span&gt; min_s &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; RECT_MIN_SIDE&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;这一步的目的是筛选掉太小的矩形。&lt;/p&gt;&lt;p&gt;2.最小面积&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;if&lt;/span&gt;&lt;span&gt; max_s &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; min_s &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; RECT_AREA_MIN&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;这一步的目的也是筛选掉太小的矩形，但是第一步是从边长长度来筛选，第二步是从面积大小来筛选。&lt;/p&gt;&lt;p&gt;3.宽高比&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;if&lt;/span&gt;&lt;span&gt; min_s &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; max_s &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; RECT_ASPECT_MIN&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;这一步目的是筛选掉太细长的矩形，短边/长边 ≥ 0.45，至于为什么不是短边/长边=1，因为在透视下四边形可能是梯形等，所以要留够误差。&lt;/p&gt;&lt;p&gt;4.对边等长&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;if&lt;/span&gt;&lt;span&gt; abs&lt;/span&gt;&lt;span&gt;(sides[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; sides[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;]) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; max_s &lt;/span&gt;&lt;span&gt;&amp;gt;&lt;/span&gt;&lt;span&gt; RECT_SIDE_RATIO&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;if&lt;/span&gt;&lt;span&gt; abs&lt;/span&gt;&lt;span&gt;(sides[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; sides[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;]) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; max_s &lt;/span&gt;&lt;span&gt;&amp;gt;&lt;/span&gt;&lt;span&gt; RECT_SIDE_RATIO&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;这一步目的是限制四边形对边大致相等，同时留够误差，原因和上一步一样&lt;/p&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;3.内角验证&lt;a href=&quot;#3内角验证&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h4&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;dot &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; -&lt;/span&gt;&lt;span&gt;(v1[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; v2[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; v1[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; v2[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;cos_a &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; dot &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; (m1 &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; m2)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;angle &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; math.degrees(math.acos(cos_a))&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;这一步是计算相邻内角。
 注意：代码中取了负号 dot = -(v1·v2)，因为实际上相邻的两个方向向量之间的角是四边形的外角，故需要加负号将向量反向。
-然后，判断∣90°−α∣≤25°，是为了限制65°≤α≤115°，在保证基本矩形形状的前提下，允许合理的透视变形。&lt;/p&gt;
-&lt;h4&gt;4.对角线等长验证&lt;/h4&gt;
-&lt;pre&gt;&lt;code&gt;d1 = sqrt((corners[2][0] - corners[0][0])**2 + (corners[2][1] - corners[0][1])**2)
-d2 = sqrt((corners[3][0] - corners[1][0])**2 + (corners[3][1] - corners[1][1])**2)
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;因为矩形的对角线等长，所以检测到的四边形的对角线也应该大致等长。&lt;/p&gt;
-&lt;h4&gt;5.评分函数&lt;/h4&gt;
-&lt;pre&gt;&lt;code&gt;score = max(0, 100 - angle_dev_sum * 4) * 0.5 + \
-        (min(sides[0], sides[2]) / max(sides[0], sides[2]) + \
-         min(sides[1], sides[3]) / max(sides[1], sides[3])) * 25
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;这个评分函数的计算公式是角度得分和对边比例得分各占50%，当检测到多个矩形时，这个评分函数帮助选择最优的矩形。
-角度得分：angle_dev_sum是四个角的偏差总和，下面将结合例子来辅助理解&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;如果四个角都是90°：
-angle_dev_sum = 0 + 0 + 0 + 0 = 0
-angle_score = 100 - 0 = 100
-
-如果四个角平均偏差5°（85°,95°,85°,95°）：
-angle_dev_sum = 5+5+5+5 = 20
-angle_score = 100 - 20*4 = 100 - 80 = 20
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;对边比例得分：这一部分同样配上例子来辅助理解&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;如果对边完全相等：
-s0=s2, s1=s3 → 两个比例都是1 → (1+1)×25 = 50
-
-如果对边差异10%：
-s0=100, s2=90 → 90/100=0.9
-s1=100, s3=90 → 90/100=0.9
-→ (0.9+0.9)×25 = 45
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h3&gt;透视校正中心&lt;/h3&gt;
-&lt;pre&gt;&lt;code&gt;def perspective_center(corners):
-    &quot;&quot;&quot;计算四边形两条对角线的交点，即透视下的真实矩形中心&quot;&quot;&quot;
-    x1, y1 = corners[0]
-    x2, y2 = corners[2]
-    x3, y3 = corners[1]
-    x4, y4 = corners[3]
-    denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
-    if abs(denom) &amp;lt; 1e-6:
-        return (sum(c[0] for c in corners) / 4.0,
-                sum(c[1] for c in corners) / 4.0)
-    t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denom
-    cx = x1 + t * (x2 - x1)
-    cy = y1 + t * (y2 - y1)
-    return (cx, cy)
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;那么在这里我们就需要知道透视的相关知识（在2.四重检查中的宽高比大概提了一句），我们先从一个问题切入：求检测到的矩形正中心坐标，为什么不能直接取四个角点坐标的平均值？答：当摄像头与矩形存在透视关系时（非正俯视），矩形在图像中呈梯形变形。此时四点质心（X平均,Y平均）不等于矩形的真实几何中心的投影点。
+然后，判断∣90°−α∣≤25°，是为了限制65°≤α≤115°，在保证基本矩形形状的前提下，允许合理的透视变形。&lt;/p&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;4.对角线等长验证&lt;a href=&quot;#4对角线等长验证&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h4&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;d1 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sqrt((corners[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;span&gt;**&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt; +&lt;/span&gt;&lt;span&gt; (corners[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;span&gt;**&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;d2 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sqrt((corners[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;span&gt;**&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt; +&lt;/span&gt;&lt;span&gt; (corners[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;span&gt;**&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;因为矩形的对角线等长，所以检测到的四边形的对角线也应该大致等长。&lt;/p&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;5.评分函数&lt;a href=&quot;#5评分函数&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h4&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;score &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;100&lt;/span&gt;&lt;span&gt; -&lt;/span&gt;&lt;span&gt; angle_dev_sum &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; 4&lt;/span&gt;&lt;span&gt;) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; 0.5&lt;/span&gt;&lt;span&gt; +&lt;/span&gt;&lt;span&gt; \&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        (&lt;/span&gt;&lt;span&gt;min&lt;/span&gt;&lt;span&gt;(sides[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;], sides[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;]) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(sides[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;], sides[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;]) &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; \&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;         min&lt;/span&gt;&lt;span&gt;(sides[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;], sides[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;]) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(sides[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;], sides[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;])) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; 25&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;这个评分函数的计算公式是角度得分和对边比例得分各占50%，当检测到多个矩形时，这个评分函数帮助选择最优的矩形。
+角度得分：angle_dev_sum是四个角的偏差总和，下面将结合例子来辅助理解&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;如果四个角都是90°：&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;angle_dev_sum = 0 + 0 + 0 + 0 = 0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;angle_score = 100 - 0 = 100&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;如果四个角平均偏差5°（85°,95°,85°,95°）：&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;angle_dev_sum = 5+5+5+5 = 20&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;angle_score = 100 - 20*4 = 100 - 80 = 20&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;对边比例得分：这一部分同样配上例子来辅助理解&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;如果对边完全相等：&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;s0=s2, s1=s3 → 两个比例都是1 → (1+1)×25 = 50&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;如果对边差异10%：&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;s0=100, s2=90 → 90/100=0.9&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;s1=100, s3=90 → 90/100=0.9&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;→ (0.9+0.9)×25 = 45&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;&lt;/section&gt;&lt;section&gt;&lt;h3&gt;透视校正中心&lt;a href=&quot;#透视校正中心&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;def&lt;/span&gt;&lt;span&gt; perspective_center&lt;/span&gt;&lt;span&gt;(corners):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    &quot;&quot;&quot;计算四边形两条对角线的交点，即透视下的真实矩形中心&quot;&quot;&quot;&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    x1, y1 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    x2, y2 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    x3, y3 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    x4, y4 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    denom &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (x1 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; x2) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; (y3 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; y4) &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; (y1 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; y2) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; (x3 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; x4)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; abs&lt;/span&gt;&lt;span&gt;(denom) &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; 1e-6&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        return&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;span&gt;sum&lt;/span&gt;&lt;span&gt;(c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; 4.0&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                sum&lt;/span&gt;&lt;span&gt;(c[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; 4.0&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    t &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; ((x1 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; x3) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; (y3 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; y4) &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; (y1 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; y3) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; (x3 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; x4)) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; denom&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    cx &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; x1 &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; t &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; (x2 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; x1)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    cy &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; y1 &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; t &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; (y2 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; y1)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    return&lt;/span&gt;&lt;span&gt; (cx, cy)&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;那么在这里我们就需要知道透视的相关知识（在2.四重检查中的宽高比大概提了一句），我们先从一个问题切入：求检测到的矩形正中心坐标，为什么不能直接取四个角点坐标的平均值？答：当摄像头与矩形存在透视关系时（非正俯视），矩形在图像中呈梯形变形。此时四点质心（X平均,Y平均）不等于矩形的真实几何中心的投影点。
 那么我们应该获得实际矩形正中心在图像的投影坐标呢？答：两条对角线 AC 和 BD 的交点才是透视不变的中心。
-这个结论是有数学证明的（有误差，但是误差几乎可以忽略不计），但是由于输入法等因素，就不列出来了。&lt;/p&gt;
-&lt;h3&gt;防坐标抖动\丢帧\误检跳变&lt;/h3&gt;
-&lt;p&gt;这一部分是本方案最核心的部分，在K230稳定，丝滑地运行有很大的作用。
-这一部分代码主要有三个功能，分别是防坐标抖动，丢帧，误检跳变。&lt;/p&gt;
-&lt;h4&gt;创建变量&lt;/h4&gt;
-&lt;pre&gt;&lt;code&gt;def __init__(self, alpha=0.85, max_miss=8):
-    self.alpha = alpha          # EMA 平滑系数
-    self.max_miss = max_miss    # 允许连续丢帧的最大帧数
-    self.filtered_center = None # EMA 平滑后的中心坐标
-    self.last_corners = None    # 上一帧有效的排序角点
-    self.miss_count = 0         # 当前连续丢帧计数
-    self.velocity = (0.0, 0.0)  # 速度估计 (px/s)
-    self.last_time = ticks_ms() # 上帧时间戳
-&lt;/code&gt;&lt;/pre&gt;
-&lt;table&gt;
+这个结论是有数学证明的（有误差，但是误差几乎可以忽略不计），但是由于输入法等因素，就不列出来了。&lt;/p&gt;&lt;/section&gt;&lt;section&gt;&lt;h3&gt;防坐标抖动\丢帧\误检跳变&lt;a href=&quot;#防坐标抖动丢帧误检跳变&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;这一部分是本方案最核心的部分，在K230稳定，丝滑地运行有很大的作用。
+这一部分代码主要有三个功能，分别是防坐标抖动，丢帧，误检跳变。&lt;/p&gt;&lt;section&gt;&lt;h4&gt;创建变量&lt;a href=&quot;#创建变量&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h4&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;def&lt;/span&gt;&lt;span&gt; __init__&lt;/span&gt;&lt;span&gt;(self, alpha&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;0.85&lt;/span&gt;&lt;span&gt;, max_miss&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;8&lt;/span&gt;&lt;span&gt;):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    self&lt;/span&gt;&lt;span&gt;.alpha &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; alpha          &lt;/span&gt;&lt;span&gt;# EMA 平滑系数&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    self&lt;/span&gt;&lt;span&gt;.max_miss &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; max_miss    &lt;/span&gt;&lt;span&gt;# 允许连续丢帧的最大帧数&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    self&lt;/span&gt;&lt;span&gt;.filtered_center &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; None&lt;/span&gt;&lt;span&gt; # EMA 平滑后的中心坐标&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    self&lt;/span&gt;&lt;span&gt;.last_corners &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; None&lt;/span&gt;&lt;span&gt;    # 上一帧有效的排序角点&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    self&lt;/span&gt;&lt;span&gt;.miss_count &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0&lt;/span&gt;&lt;span&gt;         # 当前连续丢帧计数&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    self&lt;/span&gt;&lt;span&gt;.velocity &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;span&gt;0.0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0.0&lt;/span&gt;&lt;span&gt;)  &lt;/span&gt;&lt;span&gt;# 速度估计 (px/s)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    self&lt;/span&gt;&lt;span&gt;.last_time &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; ticks_ms() &lt;/span&gt;&lt;span&gt;# 上帧时间戳&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;div&gt;&lt;table&gt;
 &lt;thead&gt;
 &lt;tr&gt;
 &lt;th&gt;变量&lt;/th&gt;
@@ -206,75 +127,40 @@ s1=100, s3=90 → 90/100=0.9
 &lt;td&gt;目标运动速度&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
-&lt;/table&gt;
-&lt;h4&gt;角点排序&lt;/h4&gt;
-&lt;pre&gt;&lt;code&gt;def _sort_corners(self, corners):
-        &quot;&quot;&quot;排序为 [左上, 右上, 右下, 左下]&quot;&quot;&quot;
-        cx = sum(c[0] for c in corners) / 4
-        cy = sum(c[1] for c in corners) / 4
-        top = sorted([c for c in corners if c[1] &amp;lt; cy], key=lambda c: c[0])
-        bot = sorted([c for c in corners if c[1] &amp;gt;= cy], key=lambda c: c[0], reverse=True)
-        if len(top) &amp;lt; 2:
-            s = sorted(corners, key=lambda c: c[1])
-            top = sorted(s[:2], key=lambda c: c[0])
-            bot = sorted(s[2:], key=lambda c: c[0], reverse=True)
-        return top + bot
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;计算过程：首先计算所有x坐标的平均值（cx）,所有y坐标的平均值(cy)，就可以得到四边形的几何中心坐标。然后分成上下两排，y坐标小于中心 → 上面的点，y坐标大于等于中心 → 下面的点。（这点大家可能对排序顺序有疑问，别急，后面会提到）然后，再分成左右两排，上面一排的点按x从小到大（从左到右），下面的点按x从大到小（从右到左），最后将两个列表拼起来return。
-排序顺序问题：K230的Y轴正方向是 ↓ ，X轴正方向是 → ，故排序顺序如上。&lt;/p&gt;
-&lt;h4&gt;EMA平滑&lt;/h4&gt;
-&lt;p&gt;其实这一部分我感觉没什么好讲的，大家可以把它当成低通滤波器（EMA平滑是低通滤波器的一种数字实现方式）,算法如下&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;x=α*x(i)+(1-α)*x(i-1)
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;这一步作用就是让代码更平滑。&lt;/p&gt;
-&lt;h4&gt;串口偏移量发送&lt;/h4&gt;
-&lt;p&gt;这一部分也没什么好讲的，就介绍一下吧。&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;def send_offset(uart, ox, oy):
-    ox = max(-9.999, min(9.999, ox))
-    oy = max(-9.999, min(9.999, oy))
-    msg = &quot;%+.3f,%+.3f&quot; % (ox, oy)
-    uart.write(msg)
-&lt;/code&gt;&lt;/pre&gt;
-&lt;pre&gt;&lt;code&gt;ox：水平归一化偏移量
-oy：垂直归一化偏移量
-发送格式示例：+0.312,-0.156，带符号、3 位小数。
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;主循环&lt;/h2&gt;
-&lt;p&gt;这一部分相比较上一部分轻松许多。&lt;/p&gt;
-&lt;h3&gt;图像采集&lt;/h3&gt;
-&lt;p&gt;这一部分更没什么好说的了，直接看官方文档就行了。&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;sensor = Sensor(id=2, width=1280, height=960, fps=90)
-sensor.set_framesize(width=320, height=240)
-sensor.set_pixformat(Sensor.RGB888)
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;不过要注意这里输出的格式是RGB888&lt;/p&gt;
-&lt;h3&gt;矩形检测&lt;/h3&gt;
-&lt;pre&gt;&lt;code&gt;rects = cv_lite.rgb888_find_rectangles_with_corners(
-    image_shape, img_np,
-    canny_thresh1, canny_thresh2,
-    approx_epsilon, area_min_ratio,
-    max_angle_cos, gaussian_blur_size
-)
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;这里要注意的是我使用的是cv_lite，cv_lite是K230平台优化的轻量级CV库，使用这个库，可以减轻硬件压力，这也是本方案可以跑到90+fps的重要原因。（关于矩形检测还是去看官方文档就行了）&lt;/p&gt;
-&lt;h3&gt;最优矩形选取&lt;/h3&gt;
-&lt;pre&gt;&lt;code&gt;for r in rects:
-    corners = [(r[4], r[5]), (r[6], r[7]), (r[8], r[9]), (r[10], r[11])]
-    valid, score = validate_rect(corners)
-    if valid and score &amp;gt; best_score:
-        best_score = score
-        best_corners = corners
-        best_center = perspective_center(corners)
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;遍历所有检测到的矩形，经过validate_rect验证后取评分最高的作为目标矩形。&lt;/p&gt;
-&lt;h3&gt;偏移量归一化&lt;/h3&gt;
-&lt;pre&gt;&lt;code&gt;offset_x = (target_pt[0] - IMG_CX) / IMG_CX
-offset_y = (target_pt[1] - IMG_CY) / IMG_CY
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;(0,0)目标在画面正中心,(-1,-1)目标在左上角,(+1,+1)目标在右下角
-（排序问题上面有解释）&lt;/p&gt;
-&lt;h3&gt;可视化&lt;/h3&gt;
-&lt;table&gt;
+&lt;/table&gt;&lt;/div&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;角点排序&lt;a href=&quot;#角点排序&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h4&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;def&lt;/span&gt;&lt;span&gt; _sort_corners&lt;/span&gt;&lt;span&gt;(self, corners):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        &quot;&quot;&quot;排序为 [左上, 右上, 右下, 左下]&quot;&quot;&quot;&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        cx &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sum&lt;/span&gt;&lt;span&gt;(c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; 4&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        cy &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sum&lt;/span&gt;&lt;span&gt;(c[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; 4&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        top &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sorted&lt;/span&gt;&lt;span&gt;([c &lt;/span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners &lt;/span&gt;&lt;span&gt;if&lt;/span&gt;&lt;span&gt; c[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; cy], &lt;/span&gt;&lt;span&gt;key&lt;/span&gt;&lt;span&gt;=lambda&lt;/span&gt;&lt;span&gt; c: c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        bot &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sorted&lt;/span&gt;&lt;span&gt;([c &lt;/span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners &lt;/span&gt;&lt;span&gt;if&lt;/span&gt;&lt;span&gt; c[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;&amp;gt;=&lt;/span&gt;&lt;span&gt; cy], &lt;/span&gt;&lt;span&gt;key&lt;/span&gt;&lt;span&gt;=lambda&lt;/span&gt;&lt;span&gt; c: c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;], &lt;/span&gt;&lt;span&gt;reverse&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;True&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        if&lt;/span&gt;&lt;span&gt; len&lt;/span&gt;&lt;span&gt;(top) &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; 2&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            s &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sorted&lt;/span&gt;&lt;span&gt;(corners, &lt;/span&gt;&lt;span&gt;key&lt;/span&gt;&lt;span&gt;=lambda&lt;/span&gt;&lt;span&gt; c: c[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            top &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sorted&lt;/span&gt;&lt;span&gt;(s[:&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;], &lt;/span&gt;&lt;span&gt;key&lt;/span&gt;&lt;span&gt;=lambda&lt;/span&gt;&lt;span&gt; c: c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            bot &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sorted&lt;/span&gt;&lt;span&gt;(s[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;:], &lt;/span&gt;&lt;span&gt;key&lt;/span&gt;&lt;span&gt;=lambda&lt;/span&gt;&lt;span&gt; c: c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;], &lt;/span&gt;&lt;span&gt;reverse&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;True&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        return&lt;/span&gt;&lt;span&gt; top &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; bot&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;计算过程：首先计算所有x坐标的平均值（cx）,所有y坐标的平均值(cy)，就可以得到四边形的几何中心坐标。然后分成上下两排，y坐标小于中心 → 上面的点，y坐标大于等于中心 → 下面的点。（这点大家可能对排序顺序有疑问，别急，后面会提到）然后，再分成左右两排，上面一排的点按x从小到大（从左到右），下面的点按x从大到小（从右到左），最后将两个列表拼起来return。
+排序顺序问题：K230的Y轴正方向是 ↓ ，X轴正方向是 → ，故排序顺序如上。&lt;/p&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;EMA平滑&lt;a href=&quot;#ema平滑&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h4&gt;&lt;p&gt;其实这一部分我感觉没什么好讲的，大家可以把它当成低通滤波器（EMA平滑是低通滤波器的一种数字实现方式）,算法如下&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;x=α*x(i)+(1-α)*x(i-1)&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;这一步作用就是让代码更平滑。&lt;/p&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;串口偏移量发送&lt;a href=&quot;#串口偏移量发送&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h4&gt;&lt;p&gt;这一部分也没什么好讲的，就介绍一下吧。&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;def&lt;/span&gt;&lt;span&gt; send_offset&lt;/span&gt;&lt;span&gt;(uart, ox, oy):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    ox &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt;9.999&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;min&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;9.999&lt;/span&gt;&lt;span&gt;, ox))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    oy &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt;9.999&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;min&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;9.999&lt;/span&gt;&lt;span&gt;, oy))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    msg &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; &quot;&lt;/span&gt;&lt;span&gt;%+.3f&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;span&gt;%+.3f&lt;/span&gt;&lt;span&gt;&quot;&lt;/span&gt;&lt;span&gt; %&lt;/span&gt;&lt;span&gt; (ox, oy)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    uart.write(msg)&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;ox：水平归一化偏移量&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;oy：垂直归一化偏移量&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;发送格式示例：+0.312,-0.156，带符号、3 位小数。&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;&lt;/section&gt;&lt;/section&gt;
+&lt;section&gt;&lt;h2&gt;主循环&lt;a href=&quot;#主循环&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;这一部分相比较上一部分轻松许多。&lt;/p&gt;&lt;section&gt;&lt;h3&gt;图像采集&lt;a href=&quot;#图像采集&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;p&gt;这一部分更没什么好说的了，直接看官方文档就行了。&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;sensor &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; Sensor(&lt;/span&gt;&lt;span&gt;id&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;width&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;1280&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;height&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;960&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;fps&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;90&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;sensor.set_framesize(&lt;/span&gt;&lt;span&gt;width&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;320&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;height&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;240&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;sensor.set_pixformat(Sensor.&lt;/span&gt;&lt;span&gt;RGB888&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;不过要注意这里输出的格式是RGB888&lt;/p&gt;&lt;/section&gt;&lt;section&gt;&lt;h3&gt;矩形检测&lt;a href=&quot;#矩形检测&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;rects &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; cv_lite.rgb888_find_rectangles_with_corners(&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    image_shape, img_np,&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    canny_thresh1, canny_thresh2,&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    approx_epsilon, area_min_ratio,&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    max_angle_cos, gaussian_blur_size&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;这里要注意的是我使用的是cv_lite，cv_lite是K230平台优化的轻量级CV库，使用这个库，可以减轻硬件压力，这也是本方案可以跑到90+fps的重要原因。（关于矩形检测还是去看官方文档就行了）&lt;/p&gt;&lt;/section&gt;&lt;section&gt;&lt;h3&gt;最优矩形选取&lt;a href=&quot;#最优矩形选取&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; r &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; rects:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    corners &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; [(r[&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;], r[&lt;/span&gt;&lt;span&gt;5&lt;/span&gt;&lt;span&gt;]), (r[&lt;/span&gt;&lt;span&gt;6&lt;/span&gt;&lt;span&gt;], r[&lt;/span&gt;&lt;span&gt;7&lt;/span&gt;&lt;span&gt;]), (r[&lt;/span&gt;&lt;span&gt;8&lt;/span&gt;&lt;span&gt;], r[&lt;/span&gt;&lt;span&gt;9&lt;/span&gt;&lt;span&gt;]), (r[&lt;/span&gt;&lt;span&gt;10&lt;/span&gt;&lt;span&gt;], r[&lt;/span&gt;&lt;span&gt;11&lt;/span&gt;&lt;span&gt;])]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    valid, score &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; validate_rect(corners)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; valid &lt;/span&gt;&lt;span&gt;and&lt;/span&gt;&lt;span&gt; score &lt;/span&gt;&lt;span&gt;&amp;gt;&lt;/span&gt;&lt;span&gt; best_score:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        best_score &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; score&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        best_corners &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        best_center &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; perspective_center(corners)&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;遍历所有检测到的矩形，经过validate_rect验证后取评分最高的作为目标矩形。&lt;/p&gt;&lt;/section&gt;&lt;section&gt;&lt;h3&gt;偏移量归一化&lt;a href=&quot;#偏移量归一化&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;offset_x &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (target_pt[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; IMG_CX&lt;/span&gt;&lt;span&gt;) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; IMG_CX&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;offset_y &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (target_pt[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; IMG_CY&lt;/span&gt;&lt;span&gt;) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; IMG_CY&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;(0,0)目标在画面正中心,(-1,-1)目标在左上角,(+1,+1)目标在右下角
+（排序问题上面有解释）&lt;/p&gt;&lt;/section&gt;&lt;section&gt;&lt;h3&gt;可视化&lt;a href=&quot;#可视化&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;div&gt;&lt;table&gt;
 &lt;thead&gt;
 &lt;tr&gt;
 &lt;th&gt;绘制元素&lt;/th&gt;
@@ -307,407 +193,363 @@ offset_y = (target_pt[1] - IMG_CY) / IMG_CY
 &lt;td&gt;OK=正常检测，PRED=预测补帧，LOST=目标丢失&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
-&lt;/table&gt;
-&lt;h3&gt;内存管理&lt;/h3&gt;
-&lt;pre&gt;&lt;code&gt;if frame_count % 50 == 0:
-    gc.collect()
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;K230 运行 MicroPython，每 50 帧手动触发垃圾回收，防止卡顿。&lt;/p&gt;
-&lt;h2&gt;总结&lt;/h2&gt;
-&lt;p&gt;本视觉方案的技术栈完整覆盖了从 图像采集 → 特征提取 → 几何验证 → 追踪 → 通信输出 的全流程。
-整套方案在 K230 上实测可达 90+ fps 的有效处理帧率。&lt;/p&gt;
-&lt;h2&gt;代码&lt;/h2&gt;
-&lt;pre&gt;&lt;code&gt;#基于01科技K230的25电赛E题的视觉方案
-
-import time, os, sys, math, gc
-from media.sensor import *
-from media.display import *
-from media.media import *
-from time import ticks_ms, ticks_diff
-from machine import UART
-from machine import FPIOA
-import struct
-
-###全局参数
-IMG_W, IMG_H = 320, 240
-IMG_CX, IMG_CY = IMG_W // 2, IMG_H // 2
-IDE_w, IDE_h = 800, 480
-
-SEND_INTERVAL_MS = 30
-last_send_time = ticks_ms()
-
-canny_thresh1      = 50
-canny_thresh2      = 150
-approx_epsilon     = 0.04
-area_min_ratio     = 0.001
-max_angle_cos      = 0.3
-gaussian_blur_size = 5
-
-RECT_MIN_SIDE   = 20
-RECT_ASPECT_MIN = 0.45
-RECT_SIDE_RATIO = 0.3
-RECT_ANGLE_TOL  = 25
-RECT_DIAG_RATIO = 0.15
-RECT_AREA_MIN   = 800
-
-#-------矩形验证
-def validate_rect(corners):
-    sides = []
-    vectors = []
-    for i in range(4):
-        dx = corners[(i+1)%4][0] - corners[i][0]
-        dy = corners[(i+1)%4][1] - corners[i][1]
-        vectors.append((dx, dy))
-        sides.append(math.sqrt(dx*dx + dy*dy))
-
-    max_s = max(sides)
-    min_s = min(sides)
-
-    if min_s &amp;lt; RECT_MIN_SIDE:
-        return False, 0
-    if max_s * min_s &amp;lt; RECT_AREA_MIN:
-        return False, 0
-    if min_s / max_s &amp;lt; RECT_ASPECT_MIN:
-        return False, 0
-    if abs(sides[0] - sides[2]) / max_s &amp;gt; RECT_SIDE_RATIO:
-        return False, 0
-    if abs(sides[1] - sides[3]) / max_s &amp;gt; RECT_SIDE_RATIO:
-        return False, 0
-
-    angle_dev_sum = 0
-    for i in range(4):
-        v1 = vectors[i]
-        v2 = vectors[(i+1)%4]
-        dot = -(v1[0] * v2[0] + v1[1] * v2[1])
-        m1, m2 = sides[i], sides[(i+1)%4]
-        if m1 &amp;lt; 0.01 or m2 &amp;lt; 0.01:
-            return False, 0
-        cos_a = max(-1.0, min(1.0, dot / (m1 * m2)))
-        angle = math.degrees(math.acos(cos_a))
-        dev = abs(90 - angle)
-        if dev &amp;gt; RECT_ANGLE_TOL:
-            return False, 0
-        angle_dev_sum += dev
-
-    if angle_dev_sum &amp;gt; RECT_ANGLE_TOL * 2.5:
-        return False, 0
-
-    d1 = math.sqrt((corners[2][0] - corners[0][0])**2 + (corners[2][1] - corners[0][1])**2)
-    d2 = math.sqrt((corners[3][0] - corners[1][0])**2 + (corners[3][1] - corners[1][1])**2)
-    md = max(d1, d2)
-    if md &amp;lt; 1 or abs(d1 - d2) / md &amp;gt; RECT_DIAG_RATIO:
-        return False, 0
-
-    score = max(0, 100 - angle_dev_sum * 4) * 0.5 + \
-            (min(sides[0], sides[2]) / max(sides[0], sides[2]) + \
-             min(sides[1], sides[3]) / max(sides[1], sides[3])) * 25
-    return True, score
-
-#-------透视校正中心（对角线交点）
-def perspective_center(corners):
-    &quot;&quot;&quot;计算四边形两条对角线的交点，即透视下的真实矩形中心&quot;&quot;&quot;
-    x1, y1 = corners[0]
-    x2, y2 = corners[2]
-    x3, y3 = corners[1]
-    x4, y4 = corners[3]
-    denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
-    if abs(denom) &amp;lt; 1e-6:
-        return (sum(c[0] for c in corners) / 4.0,
-                sum(c[1] for c in corners) / 4.0)
-    t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denom
-    cx = x1 + t * (x2 - x1)
-    cy = y1 + t * (y2 - y1)
-    return (cx, cy)
-
-#-------防坐标抖动\丢帧\误检跳变
-class RectTracker:
-    def __init__(self, alpha=0.85, max_miss=8):
-        self.alpha = alpha          # 中心点平滑系数（越大越跟随新值）
-        self.max_miss = max_miss
-        self.filtered_center = None
-        self.last_corners = None    # 保存排序后的角点（仅用于绘制）
-        self.miss_count = 0
-        self.velocity = (0.0, 0.0)
-        self.last_time = ticks_ms()
-
-    def _sort_corners(self, corners):
-        &quot;&quot;&quot;排序为 [左上, 右上, 右下, 左下]&quot;&quot;&quot;
-        cx = sum(c[0] for c in corners) / 4
-        cy = sum(c[1] for c in corners) / 4
-        top = sorted([c for c in corners if c[1] &amp;lt; cy], key=lambda c: c[0])
-        bot = sorted([c for c in corners if c[1] &amp;gt;= cy], key=lambda c: c[0], reverse=True)
-        if len(top) &amp;lt; 2:
-            s = sorted(corners, key=lambda c: c[1])
-            top = sorted(s[:2], key=lambda c: c[0])
-            bot = sorted(s[2:], key=lambda c: c[0], reverse=True)
-        return top + bot
-
-    def update(self, new_corners, new_center):
-        now = ticks_ms()
-        dt = ticks_diff(now, self.last_time) / 1000.0
-        self.last_time = now
-
-        if new_center is not None:
-            # 用排序后的原始角点（不做EMA平滑！）
-            sc = self._sort_corners(new_corners)
-            self.last_corners = sc
-
-            # 在原始角点上计算对角线交点
-            raw_cx, raw_cy = perspective_center(sc)
-
-            # 速度估计
-            if self.filtered_center:
-                self.velocity = (
-                    (raw_cx - self.filtered_center[0]) / max(0.01, dt),
-                    (raw_cy - self.filtered_center[1]) / max(0.01, dt)
-                )
-
-            # 只对中心点做一次EMA平滑
-            if self.filtered_center:
-                fcx = self.alpha * raw_cx + (1 - self.alpha) * self.filtered_center[0]
-                fcy = self.alpha * raw_cy + (1 - self.alpha) * self.filtered_center[1]
-            else:
-                fcx = raw_cx
-                fcy = raw_cy
-
-            self.filtered_center = (round(fcx), round(fcy))
-            self.miss_count = 0
-            return self.last_corners, self.filtered_center, False
-        else:
-            if self.filtered_center and self.miss_count &amp;lt; self.max_miss:
-                px = self.filtered_center[0] + self.velocity[0] * dt
-                py = self.filtered_center[1] + self.velocity[1] * dt
-                self.filtered_center = (round(px), round(py))
-                self.miss_count += 1
-                return self.last_corners, self.filtered_center, True
-            else:
-                self.velocity = (0.0, 0.0)
-                return None, None, False
-
-    def reset(self):
-        self.filtered_center = None
-        self.last_corners = None
-        self.miss_count = 0
-        self.velocity = (0.0, 0.0)
-
-# ---------- 串口发送函数
-def send_offset(uart, ox, oy):
-    try:
-        ox = max(-9.999, min(9.999, ox))
-        oy = max(-9.999, min(9.999, oy))
-        msg = &quot;%+.3f,%+.3f&quot; % (ox, oy)
-        uart.write(msg)
-    except Exception:
-        pass
-
-#---------- 摄像头初始化
-sensor = Sensor(id=2, width=1280, height=960, fps=90)
-sensor.reset()
-sensor.set_framesize(width=IMG_W, height=IMG_H)
-sensor.set_pixformat(Sensor.RGB888)
-import cv_lite
-import ulab.numpy as np
-
-Display.init(Display.ST7701, width=IDE_w, height=IDE_h, to_ide=True, quality=50)
-
-# ---------- 串口初始化（UART1，与STM32通信）
-fpioa = FPIOA()
-fpioa.set_function(3, FPIOA.UART1_TXD)
-fpioa.set_function(4, FPIOA.UART1_RXD)
-uart = UART(UART.UART1, 115200)
-
-MediaManager.init()
-sensor.run()
-
-clock = time.clock()
-tracker = RectTracker()
-frame_count = 0
-
-image_shape = [IMG_H, IMG_W]
-
-while True:
-    clock.tick()
-
-    img = sensor.snapshot()
-
-    best_corners = None
-    best_center = None
-
-    img_np = img.to_numpy_ref()
-
-    rects = cv_lite.rgb888_find_rectangles_with_corners(
-        image_shape, img_np,
-        canny_thresh1, canny_thresh2,
-        approx_epsilon, area_min_ratio,
-        max_angle_cos, gaussian_blur_size
-    )
-
-    best_score = -1
-    for r in rects:
-        corners = [(r[4], r[5]), (r[6], r[7]), (r[8], r[9]), (r[10], r[11])]
-        valid, score = validate_rect(corners)
-        if valid and score &amp;gt; best_score:
-            best_score = score
-            best_corners = corners
-            best_center = perspective_center(corners)
-
-    corners, center, is_pred = tracker.update(best_corners, best_center)
-    target_pt = center if center else None
-
-    # ---------- 计算偏移量
-    if target_pt:
-        offset_x = (target_pt[0] - IMG_CX) / IMG_CX
-        offset_y = (target_pt[1] - IMG_CY) / IMG_CY
-    else:
-        offset_x, offset_y = 0.0, 0.0
-
-    # ---------- 串口发送偏移量给STM32
-    now = ticks_ms()
-    if ticks_diff(now, last_send_time) &amp;gt;= SEND_INTERVAL_MS:
-        send_offset(uart, offset_x, offset_y)
-        last_send_time = now
-
-    # ---------- 绘制调试信息
-    img.draw_cross(IMG_CX, IMG_CY, size=5, color=(0, 255, 255), thickness=1)
-
-    if corners:
-        for i in range(4):
-            c1 = corners[i]
-            c2 = corners[(i + 1) % 4]
-            img.draw_line(int(c1[0]), int(c1[1]), int(c2[0]), int(c2[1]),
-                         color=(0, 255, 0), thickness=2)
-        for c in corners:
-            img.draw_circle(int(c[0]), int(c[1]), 3, color=(0, 0, 255), fill=True)
-        # 画对角线用于调试
-        img.draw_line(int(corners[0][0]), int(corners[0][1]),
-                      int(corners[2][0]), int(corners[2][1]),
-                      color=(255, 128, 0), thickness=1)
-        img.draw_line(int(corners[1][0]), int(corners[1][1]),
-                      int(corners[3][0]), int(corners[3][1]),
-                      color=(255, 128, 0), thickness=1)
-
-    if target_pt:
-        img.draw_cross(target_pt[0], target_pt[1], size=6, color=(255, 0, 0), thickness=2)
-        img.draw_string_advanced(5, 30, 10,
-            &quot;Off:%.3f,%.3f&quot; % (offset_x, offset_y), color=(255, 255, 0))
-        print(f&quot;offset_x:{offset_x:.3f},offset_y:{offset_y:.3f}&quot;)
-    status = &quot;PRED&quot; if is_pred else (&quot;OK&quot; if center else &quot;LOST&quot;)
-    img.draw_string_advanced(5, 5, 10,
-        &quot;%.1ffps %s&quot; % (clock.fps(), status), color=(255, 255, 255))
-
-    Display.show_image(img,
-        x=(IDE_w - IMG_W) // 2,
-        y=(IDE_h - IMG_H) // 2)
-
-    frame_count += 1
-    if frame_count % 50 == 0:
-        gc.collect()
-&lt;/code&gt;&lt;/pre&gt;
-</content:encoded></item><item><title>Linux板块第一篇文章</title><link>https://blog.rebuffed.cloud/posts/linux-test-1/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/linux-test-1/</guid><description>这是Linux板块的第一篇文章，仅仅用来测试功能</description><pubDate>Fri, 27 Feb 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h2&gt;代码&lt;/h2&gt;
-&lt;pre&gt;&lt;code&gt;这是Linux板块的第一篇文章，仅仅用来测试功能
-&lt;/code&gt;&lt;/pre&gt;
-</content:encoded></item><item><title>电控板块第一篇文章</title><link>https://blog.rebuffed.cloud/posts/Electronic-control-test/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/Electronic-control-test/</guid><description>这是电控板块的第一篇文章，仅仅用来测试功能</description><pubDate>Fri, 27 Feb 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h2&gt;代码&lt;/h2&gt;
-&lt;pre&gt;&lt;code&gt;这是电控板块的第一篇文章，仅仅用来测试功能
-&lt;/code&gt;&lt;/pre&gt;
-</content:encoded></item><item><title>视觉板块第一篇文章</title><link>https://blog.rebuffed.cloud/posts/encrypted-example/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/encrypted-example/</guid><description>这是视觉板块下的第一篇文章，仅仅用来测试功能</description><pubDate>Fri, 27 Feb 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h2&gt;代码&lt;/h2&gt;
-&lt;pre&gt;&lt;code&gt;这是视觉板块下的第一篇文章，仅仅用来测试功能
-&lt;/code&gt;&lt;/pre&gt;
-</content:encoded></item><item><title>基于HAL库的OLED的驱动库（IIC）</title><link>https://blog.rebuffed.cloud/posts/oled_driver/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/oled_driver/</guid><description>基于HAL库的OLED的驱动库（IIC）</description><pubDate>Fri, 10 Jul 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h2&gt;基于HAL库的OLED的驱动库&lt;/h2&gt;
-&lt;p&gt;这个库是在江协开源的OLED库上修改的（感谢江协开源），这个库适配于4脚IIC版本的OLED。&lt;/p&gt;
-&lt;h2&gt;简单介绍&lt;/h2&gt;
-&lt;h3&gt;修改引脚&lt;/h3&gt;
-&lt;pre&gt;&lt;code&gt;/*引脚配置*/
-#define OLED_W_SCL(x)  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, (x) ? GPIO_PIN_SET : GPIO_PIN_RESET)
-#define OLED_W_SDA(x)  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_9, (x) ? GPIO_PIN_SET : GPIO_PIN_RESET)
-/*默认适配stm32f103c8t6*/
-/*可根据需求自行修改*/
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h3&gt;使用示例&lt;/h3&gt;
-&lt;pre&gt;&lt;code&gt;/*OLED初始化*/
-OLED_Init();
-/*OLED清屏*/
-OLED_Clear();
-/*
-Line 显示行：1~4
-Column 显示列：1~16
-char 显示字符
-使用示例 OLED_ShowChar(1, 1, &apos;A&apos;);
-*/
-void OLED_ShowChar(uint8_t Line, uint8_t Column, char Char);
-/*
-Line 显示行：1~4
-Column 显示列：1~16
-String 显示字符串
-使用示例 OLED_ShowString(1, 1, &quot;Hello&quot;);
-*/
-void OLED_ShowString(uint8_t Line, uint8_t Column, char *String);
-/*
-Line 显示行：1~4
-Column 显示列：1~16
-Num 显示数字
-Length 数字位数
-使用示例 OLED_ShowNum(1, 7, 123, 3);
-*/
-void OLED_ShowNum(uint8_t Line, uint8_t Column, uint32_t Number, uint8_t Length);
-/*
-Line 显示行：1~4
-Column 显示列：1~16
-Number 显示有符号的数字
-Length 数字位数
-使用示例 OLED_ShowNum(1, 7, -123, 3);
-*/
-void OLED_ShowSignedNum(uint8_t Line, uint8_t Column, int32_t Number, uint8_t Length);
-/*
-Line 显示行：1~4
-Column 显示列：1~16
-Number 显示十六进制数字
-Length 数字位数
-使用示例 OLED_ShowHexNum(3, 1, 0x1A, 2);
-*/
-void OLED_ShowHexNum(uint8_t Line, uint8_t Column, uint32_t Number, uint8_t Length);
-/*
-Line 显示行：1~4
-Column 显示列：1~16
-Number 显示二进制数字
-Length 数字位数
-使用示例 OLED_ShowBinNum(4, 1, 0x20, 8);
-*/
-void OLED_ShowBinNum(uint8_t Line, uint8_t Column, uint32_t Number, uint8_t Length);
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;驱动文件的获取&lt;/h2&gt;
-&lt;pre&gt;&lt;code&gt;https://github.com/Lrebu/Driver
-&lt;/code&gt;&lt;/pre&gt;
-&lt;h2&gt;结尾&lt;/h2&gt;
-&lt;p&gt;再次感谢江协的开源，各位在使用这个OLED驱动库的时候如果出现问题，请将问题反馈至1599161405@qq.com，我会抽空解决&lt;/p&gt;
-</content:encoded></item><item><title>Blog生成器</title><link>https://blog.rebuffed.cloud/posts/Blog%E7%94%9F%E6%88%90%E5%99%A8/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/Blog%E7%94%9F%E6%88%90%E5%99%A8/</guid><description>可生成 .md 文件的 Blog 生成器</description><pubDate>Sun, 03 May 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h2&gt;Blog生成器（生成.md文件）&lt;/h2&gt;
-&lt;p&gt;可生成 .md 文件的 Blog 生成器，提供所见即所得的 Markdown 编辑体验。&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;//链接
-https://github.com/Lrebu/Blog-Generator-release
-&lt;/code&gt;&lt;/pre&gt;
-</content:encoded></item><item><title>Log生成器</title><link>https://blog.rebuffed.cloud/posts/Log%E7%94%9F%E6%88%90%E5%99%A8/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/Log%E7%94%9F%E6%88%90%E5%99%A8/</guid><description>日志生成器，节省写日志的时间</description><pubDate>Sun, 03 May 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h2&gt;Log生成器&lt;/h2&gt;
-&lt;p&gt;日志生成器，节省写日志的时间。&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;//链接
-https://github.com/Lrebu/Log-Generator-release
-&lt;/code&gt;&lt;/pre&gt;
-</content:encoded></item><item><title>demo</title><link>https://blog.rebuffed.cloud/posts/demo/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/demo/</guid><description>demo</description><pubDate>Sun, 03 May 2026 00:00:00 GMT</pubDate><content:encoded>&lt;h2&gt;demo&lt;/h2&gt;
-&lt;p&gt;demo&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;# 在这里输入代码
-print(&quot;Hello Mizuki&quot;)
-&lt;/code&gt;&lt;/pre&gt;
-&lt;p&gt;&lt;img src=&quot;https://blog.rebuffed.cloud/_astro/cover.jpg.QG1nK3ZE_Z1DH1fy.webp&quot; alt=&quot;文章图片 w-90%&quot; /&gt;&lt;/p&gt;
-</content:encoded></item><item><title>Simple Guides for Mizuki</title><link>https://blog.rebuffed.cloud/posts/guide/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/guide/</guid><description>How to use this blog template.</description><pubDate>Mon, 01 Apr 2024 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;This blog template is built with &lt;a href=&quot;https://astro.build/&quot;&gt;Astro&lt;/a&gt;. For the things that are not mentioned in this guide, you may find the answers in the &lt;a href=&quot;https://docs.astro.build/&quot;&gt;Astro Docs&lt;/a&gt;.&lt;/p&gt;
-&lt;h2&gt;Front-matter of Posts&lt;/h2&gt;
-&lt;pre&gt;&lt;code&gt;---
-title: My First Blog Post
-published: 2023-09-09
-description: This is the first post of my new Astro blog.
-image: ./cover.jpg
-tags: [Foo, Bar]
-category: Front-end
-draft: false
----
-&lt;/code&gt;&lt;/pre&gt;
-&lt;table&gt;
+&lt;/table&gt;&lt;/div&gt;&lt;/section&gt;&lt;section&gt;&lt;h3&gt;内存管理&lt;a href=&quot;#内存管理&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;if&lt;/span&gt;&lt;span&gt; frame_count &lt;/span&gt;&lt;span&gt;%&lt;/span&gt;&lt;span&gt; 50&lt;/span&gt;&lt;span&gt; ==&lt;/span&gt;&lt;span&gt; 0&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    gc.collect()&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;p&gt;K230 运行 MicroPython，每 50 帧手动触发垃圾回收，防止卡顿。&lt;/p&gt;&lt;/section&gt;&lt;/section&gt;
+&lt;section&gt;&lt;h2&gt;总结&lt;a href=&quot;#总结&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;本视觉方案的技术栈完整覆盖了从 图像采集 → 特征提取 → 几何验证 → 追踪 → 通信输出 的全流程。
+整套方案在 K230 上实测可达 90+ fps 的有效处理帧率。&lt;/p&gt;&lt;/section&gt;
+&lt;section&gt;&lt;h2&gt;代码&lt;a href=&quot;#代码&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;#基于01科技K230的25电赛E题的视觉方案&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;import&lt;/span&gt;&lt;span&gt; time, os, sys, math, gc&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;from&lt;/span&gt;&lt;span&gt; media.sensor &lt;/span&gt;&lt;span&gt;import&lt;/span&gt;&lt;span&gt; *&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;from&lt;/span&gt;&lt;span&gt; media.display &lt;/span&gt;&lt;span&gt;import&lt;/span&gt;&lt;span&gt; *&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;from&lt;/span&gt;&lt;span&gt; media.media &lt;/span&gt;&lt;span&gt;import&lt;/span&gt;&lt;span&gt; *&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;from&lt;/span&gt;&lt;span&gt; time &lt;/span&gt;&lt;span&gt;import&lt;/span&gt;&lt;span&gt; ticks_ms, ticks_diff&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;from&lt;/span&gt;&lt;span&gt; machine &lt;/span&gt;&lt;span&gt;import&lt;/span&gt;&lt;span&gt; UART&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;from&lt;/span&gt;&lt;span&gt; machine &lt;/span&gt;&lt;span&gt;import&lt;/span&gt;&lt;span&gt; FPIOA&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;import&lt;/span&gt;&lt;span&gt; struct&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;###全局参数&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;IMG_W&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;IMG_H&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; 320&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;240&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;IMG_CX&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;IMG_CY&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; IMG_W&lt;/span&gt;&lt;span&gt; //&lt;/span&gt;&lt;span&gt; 2&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;IMG_H&lt;/span&gt;&lt;span&gt; //&lt;/span&gt;&lt;span&gt; 2&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;IDE_w&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;IDE_h&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; 800&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;480&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;SEND_INTERVAL_MS&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; 30&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;last_send_time &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; ticks_ms()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;canny_thresh1      &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 50&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;canny_thresh2      &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 150&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;approx_epsilon     &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0.04&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;area_min_ratio     &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0.001&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;max_angle_cos      &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0.3&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;gaussian_blur_size &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 5&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;RECT_MIN_SIDE&lt;/span&gt;&lt;span&gt;   =&lt;/span&gt;&lt;span&gt; 20&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;RECT_ASPECT_MIN&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; 0.45&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;RECT_SIDE_RATIO&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; 0.3&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;RECT_ANGLE_TOL&lt;/span&gt;&lt;span&gt;  =&lt;/span&gt;&lt;span&gt; 25&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;RECT_DIAG_RATIO&lt;/span&gt;&lt;span&gt; =&lt;/span&gt;&lt;span&gt; 0.15&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;RECT_AREA_MIN&lt;/span&gt;&lt;span&gt;   =&lt;/span&gt;&lt;span&gt; 800&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;#-------矩形验证&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;def&lt;/span&gt;&lt;span&gt; validate_rect&lt;/span&gt;&lt;span&gt;(corners):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    sides &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; []&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    vectors &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; []&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    for&lt;/span&gt;&lt;span&gt; i &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; range&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        dx &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[(i&lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;span&gt;%&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[i][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        dy &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[(i&lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;span&gt;%&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[i][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        vectors.append((dx, dy))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        sides.append(math.sqrt(dx&lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt;dx &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; dy&lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt;dy))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    max_s &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(sides)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    min_s &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; min&lt;/span&gt;&lt;span&gt;(sides)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; min_s &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; RECT_MIN_SIDE&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; max_s &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; min_s &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; RECT_AREA_MIN&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; min_s &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; max_s &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; RECT_ASPECT_MIN&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; abs&lt;/span&gt;&lt;span&gt;(sides[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; sides[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;]) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; max_s &lt;/span&gt;&lt;span&gt;&amp;gt;&lt;/span&gt;&lt;span&gt; RECT_SIDE_RATIO&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; abs&lt;/span&gt;&lt;span&gt;(sides[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; sides[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;]) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; max_s &lt;/span&gt;&lt;span&gt;&amp;gt;&lt;/span&gt;&lt;span&gt; RECT_SIDE_RATIO&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    angle_dev_sum &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    for&lt;/span&gt;&lt;span&gt; i &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; range&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        v1 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; vectors[i]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        v2 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; vectors[(i&lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;span&gt;%&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        dot &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; -&lt;/span&gt;&lt;span&gt;(v1[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; v2[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; v1[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; v2[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        m1, m2 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sides[i], sides[(i&lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;span&gt;%&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        if&lt;/span&gt;&lt;span&gt; m1 &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; 0.01&lt;/span&gt;&lt;span&gt; or&lt;/span&gt;&lt;span&gt; m2 &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; 0.01&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        cos_a &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt;1.0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;min&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;1.0&lt;/span&gt;&lt;span&gt;, dot &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; (m1 &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; m2)))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        angle &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; math.degrees(math.acos(cos_a))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        dev &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; abs&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;90&lt;/span&gt;&lt;span&gt; -&lt;/span&gt;&lt;span&gt; angle)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        if&lt;/span&gt;&lt;span&gt; dev &lt;/span&gt;&lt;span&gt;&amp;gt;&lt;/span&gt;&lt;span&gt; RECT_ANGLE_TOL&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        angle_dev_sum &lt;/span&gt;&lt;span&gt;+=&lt;/span&gt;&lt;span&gt; dev&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; angle_dev_sum &lt;/span&gt;&lt;span&gt;&amp;gt;&lt;/span&gt;&lt;span&gt; RECT_ANGLE_TOL&lt;/span&gt;&lt;span&gt; *&lt;/span&gt;&lt;span&gt; 2.5&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    d1 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; math.sqrt((corners[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;span&gt;**&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt; +&lt;/span&gt;&lt;span&gt; (corners[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;span&gt;**&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    d2 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; math.sqrt((corners[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;span&gt;**&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt; +&lt;/span&gt;&lt;span&gt; (corners[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;span&gt;**&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    md &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(d1, d2)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; md &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; 1&lt;/span&gt;&lt;span&gt; or&lt;/span&gt;&lt;span&gt; abs&lt;/span&gt;&lt;span&gt;(d1 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; d2) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; md &lt;/span&gt;&lt;span&gt;&amp;gt;&lt;/span&gt;&lt;span&gt; RECT_DIAG_RATIO&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        return&lt;/span&gt;&lt;span&gt; False&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    score &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;100&lt;/span&gt;&lt;span&gt; -&lt;/span&gt;&lt;span&gt; angle_dev_sum &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; 4&lt;/span&gt;&lt;span&gt;) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; 0.5&lt;/span&gt;&lt;span&gt; +&lt;/span&gt;&lt;span&gt; \&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            (&lt;/span&gt;&lt;span&gt;min&lt;/span&gt;&lt;span&gt;(sides[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;], sides[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;]) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(sides[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;], sides[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;]) &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; \&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;             min&lt;/span&gt;&lt;span&gt;(sides[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;], sides[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;]) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(sides[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;], sides[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;])) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; 25&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    return&lt;/span&gt;&lt;span&gt; True&lt;/span&gt;&lt;span&gt;, score&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;#-------透视校正中心（对角线交点）&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;def&lt;/span&gt;&lt;span&gt; perspective_center&lt;/span&gt;&lt;span&gt;(corners):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    &quot;&quot;&quot;计算四边形两条对角线的交点，即透视下的真实矩形中心&quot;&quot;&quot;&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    x1, y1 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    x2, y2 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    x3, y3 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    x4, y4 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    denom &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (x1 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; x2) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; (y3 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; y4) &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; (y1 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; y2) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; (x3 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; x4)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; abs&lt;/span&gt;&lt;span&gt;(denom) &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; 1e-6&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        return&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;span&gt;sum&lt;/span&gt;&lt;span&gt;(c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; 4.0&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                sum&lt;/span&gt;&lt;span&gt;(c[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; 4.0&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    t &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; ((x1 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; x3) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; (y3 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; y4) &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; (y1 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; y3) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; (x3 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; x4)) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; denom&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    cx &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; x1 &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; t &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; (x2 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; x1)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    cy &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; y1 &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; t &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; (y2 &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; y1)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    return&lt;/span&gt;&lt;span&gt; (cx, cy)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;#-------防坐标抖动\丢帧\误检跳变&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;class&lt;/span&gt;&lt;span&gt; RectTracker&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    def&lt;/span&gt;&lt;span&gt; __init__&lt;/span&gt;&lt;span&gt;(self, alpha&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;0.85&lt;/span&gt;&lt;span&gt;, max_miss&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;8&lt;/span&gt;&lt;span&gt;):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        self&lt;/span&gt;&lt;span&gt;.alpha &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; alpha          &lt;/span&gt;&lt;span&gt;# 中心点平滑系数（越大越跟随新值）&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        self&lt;/span&gt;&lt;span&gt;.max_miss &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; max_miss&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        self&lt;/span&gt;&lt;span&gt;.filtered_center &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; None&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        self&lt;/span&gt;&lt;span&gt;.last_corners &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; None&lt;/span&gt;&lt;span&gt;    # 保存排序后的角点（仅用于绘制）&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        self&lt;/span&gt;&lt;span&gt;.miss_count &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        self&lt;/span&gt;&lt;span&gt;.velocity &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;span&gt;0.0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0.0&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        self&lt;/span&gt;&lt;span&gt;.last_time &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; ticks_ms()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    def&lt;/span&gt;&lt;span&gt; _sort_corners&lt;/span&gt;&lt;span&gt;(self, corners):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        &quot;&quot;&quot;排序为 [左上, 右上, 右下, 左下]&quot;&quot;&quot;&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        cx &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sum&lt;/span&gt;&lt;span&gt;(c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; 4&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        cy &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sum&lt;/span&gt;&lt;span&gt;(c[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; 4&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        top &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sorted&lt;/span&gt;&lt;span&gt;([c &lt;/span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners &lt;/span&gt;&lt;span&gt;if&lt;/span&gt;&lt;span&gt; c[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; cy], &lt;/span&gt;&lt;span&gt;key&lt;/span&gt;&lt;span&gt;=lambda&lt;/span&gt;&lt;span&gt; c: c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        bot &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sorted&lt;/span&gt;&lt;span&gt;([c &lt;/span&gt;&lt;span&gt;for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners &lt;/span&gt;&lt;span&gt;if&lt;/span&gt;&lt;span&gt; c[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;&amp;gt;=&lt;/span&gt;&lt;span&gt; cy], &lt;/span&gt;&lt;span&gt;key&lt;/span&gt;&lt;span&gt;=lambda&lt;/span&gt;&lt;span&gt; c: c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;], &lt;/span&gt;&lt;span&gt;reverse&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;True&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        if&lt;/span&gt;&lt;span&gt; len&lt;/span&gt;&lt;span&gt;(top) &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; 2&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            s &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sorted&lt;/span&gt;&lt;span&gt;(corners, &lt;/span&gt;&lt;span&gt;key&lt;/span&gt;&lt;span&gt;=lambda&lt;/span&gt;&lt;span&gt; c: c[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            top &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sorted&lt;/span&gt;&lt;span&gt;(s[:&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;], &lt;/span&gt;&lt;span&gt;key&lt;/span&gt;&lt;span&gt;=lambda&lt;/span&gt;&lt;span&gt; c: c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;])&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            bot &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sorted&lt;/span&gt;&lt;span&gt;(s[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;:], &lt;/span&gt;&lt;span&gt;key&lt;/span&gt;&lt;span&gt;=lambda&lt;/span&gt;&lt;span&gt; c: c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;], &lt;/span&gt;&lt;span&gt;reverse&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;True&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        return&lt;/span&gt;&lt;span&gt; top &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; bot&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    def&lt;/span&gt;&lt;span&gt; update&lt;/span&gt;&lt;span&gt;(self, new_corners, new_center):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        now &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; ticks_ms()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        dt &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; ticks_diff(now, &lt;/span&gt;&lt;span&gt;self&lt;/span&gt;&lt;span&gt;.last_time) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; 1000.0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        self&lt;/span&gt;&lt;span&gt;.last_time &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; now&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        if&lt;/span&gt;&lt;span&gt; new_center &lt;/span&gt;&lt;span&gt;is&lt;/span&gt;&lt;span&gt; not&lt;/span&gt;&lt;span&gt; None&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            # 用排序后的原始角点（不做EMA平滑！）&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            sc &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;._sort_corners(new_corners)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            self&lt;/span&gt;&lt;span&gt;.last_corners &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sc&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            # 在原始角点上计算对角线交点&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            raw_cx, raw_cy &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; perspective_center(sc)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            # 速度估计&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            if&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.filtered_center:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                self&lt;/span&gt;&lt;span&gt;.velocity &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                    (raw_cx &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.filtered_center[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;0.01&lt;/span&gt;&lt;span&gt;, dt),&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                    (raw_cy &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.filtered_center[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;0.01&lt;/span&gt;&lt;span&gt;, dt)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                )&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            # 只对中心点做一次EMA平滑&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            if&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.filtered_center:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                fcx &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.alpha &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; raw_cx &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt; -&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.alpha) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.filtered_center[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                fcy &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.alpha &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; raw_cy &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt; -&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.alpha) &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.filtered_center[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            else&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                fcx &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; raw_cx&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                fcy &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; raw_cy&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            self&lt;/span&gt;&lt;span&gt;.filtered_center &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;span&gt;round&lt;/span&gt;&lt;span&gt;(fcx), &lt;/span&gt;&lt;span&gt;round&lt;/span&gt;&lt;span&gt;(fcy))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            self&lt;/span&gt;&lt;span&gt;.miss_count &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            return&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.last_corners, &lt;/span&gt;&lt;span&gt;self&lt;/span&gt;&lt;span&gt;.filtered_center, &lt;/span&gt;&lt;span&gt;False&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        else&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            if&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.filtered_center &lt;/span&gt;&lt;span&gt;and&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.miss_count &lt;/span&gt;&lt;span&gt;&amp;lt;&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.max_miss:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                px &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.filtered_center[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.velocity[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; dt&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                py &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.filtered_center[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.velocity[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;*&lt;/span&gt;&lt;span&gt; dt&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                self&lt;/span&gt;&lt;span&gt;.filtered_center &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;span&gt;round&lt;/span&gt;&lt;span&gt;(px), &lt;/span&gt;&lt;span&gt;round&lt;/span&gt;&lt;span&gt;(py))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                self&lt;/span&gt;&lt;span&gt;.miss_count &lt;/span&gt;&lt;span&gt;+=&lt;/span&gt;&lt;span&gt; 1&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                return&lt;/span&gt;&lt;span&gt; self&lt;/span&gt;&lt;span&gt;.last_corners, &lt;/span&gt;&lt;span&gt;self&lt;/span&gt;&lt;span&gt;.filtered_center, &lt;/span&gt;&lt;span&gt;True&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            else&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                self&lt;/span&gt;&lt;span&gt;.velocity &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;span&gt;0.0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0.0&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                return&lt;/span&gt;&lt;span&gt; None&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;None&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;False&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    def&lt;/span&gt;&lt;span&gt; reset&lt;/span&gt;&lt;span&gt;(self):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        self&lt;/span&gt;&lt;span&gt;.filtered_center &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; None&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        self&lt;/span&gt;&lt;span&gt;.last_corners &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; None&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        self&lt;/span&gt;&lt;span&gt;.miss_count &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        self&lt;/span&gt;&lt;span&gt;.velocity &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;span&gt;0.0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0.0&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;# ---------- 串口发送函数&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;def&lt;/span&gt;&lt;span&gt; send_offset&lt;/span&gt;&lt;span&gt;(uart, ox, oy):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    try&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        ox &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt;9.999&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;min&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;9.999&lt;/span&gt;&lt;span&gt;, ox))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        oy &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; max&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt;9.999&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;min&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;9.999&lt;/span&gt;&lt;span&gt;, oy))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        msg &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; &quot;&lt;/span&gt;&lt;span&gt;%+.3f&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;span&gt;%+.3f&lt;/span&gt;&lt;span&gt;&quot;&lt;/span&gt;&lt;span&gt; %&lt;/span&gt;&lt;span&gt; (ox, oy)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        uart.write(msg)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    except&lt;/span&gt;&lt;span&gt; Exception&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        pass&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;#---------- 摄像头初始化&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;sensor &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; Sensor(&lt;/span&gt;&lt;span&gt;id&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;width&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;1280&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;height&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;960&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;fps&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;90&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;sensor.reset()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;sensor.set_framesize(&lt;/span&gt;&lt;span&gt;width&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;IMG_W&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;height&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;IMG_H&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;sensor.set_pixformat(Sensor.&lt;/span&gt;&lt;span&gt;RGB888&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;import&lt;/span&gt;&lt;span&gt; cv_lite&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;import&lt;/span&gt;&lt;span&gt; ulab.numpy &lt;/span&gt;&lt;span&gt;as&lt;/span&gt;&lt;span&gt; np&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Display.init(Display.&lt;/span&gt;&lt;span&gt;ST7701&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;width&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;IDE_w&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;height&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;IDE_h&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;to_ide&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;True&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;quality&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;50&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;# ---------- 串口初始化（UART1，与STM32通信）&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;fpioa &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; FPIOA()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;fpioa.set_function(&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;FPIOA&lt;/span&gt;&lt;span&gt;.&lt;/span&gt;&lt;span&gt;UART1_TXD&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;fpioa.set_function(&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;FPIOA&lt;/span&gt;&lt;span&gt;.&lt;/span&gt;&lt;span&gt;UART1_RXD&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;uart &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; UART(&lt;/span&gt;&lt;span&gt;UART&lt;/span&gt;&lt;span&gt;.&lt;/span&gt;&lt;span&gt;UART1&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;115200&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;MediaManager.init()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;sensor.run()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;clock &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; time.clock()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;tracker &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; RectTracker()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;frame_count &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;image_shape &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; [&lt;/span&gt;&lt;span&gt;IMG_H&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;IMG_W&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;while&lt;/span&gt;&lt;span&gt; True&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    clock.tick()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    img &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; sensor.snapshot()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    best_corners &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; None&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    best_center &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; None&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    img_np &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; img.to_numpy_ref()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    rects &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; cv_lite.rgb888_find_rectangles_with_corners(&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        image_shape, img_np,&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        canny_thresh1, canny_thresh2,&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        approx_epsilon, area_min_ratio,&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        max_angle_cos, gaussian_blur_size&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    )&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    best_score &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; -&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    for&lt;/span&gt;&lt;span&gt; r &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; rects:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        corners &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; [(r[&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;], r[&lt;/span&gt;&lt;span&gt;5&lt;/span&gt;&lt;span&gt;]), (r[&lt;/span&gt;&lt;span&gt;6&lt;/span&gt;&lt;span&gt;], r[&lt;/span&gt;&lt;span&gt;7&lt;/span&gt;&lt;span&gt;]), (r[&lt;/span&gt;&lt;span&gt;8&lt;/span&gt;&lt;span&gt;], r[&lt;/span&gt;&lt;span&gt;9&lt;/span&gt;&lt;span&gt;]), (r[&lt;/span&gt;&lt;span&gt;10&lt;/span&gt;&lt;span&gt;], r[&lt;/span&gt;&lt;span&gt;11&lt;/span&gt;&lt;span&gt;])]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        valid, score &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; validate_rect(corners)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        if&lt;/span&gt;&lt;span&gt; valid &lt;/span&gt;&lt;span&gt;and&lt;/span&gt;&lt;span&gt; score &lt;/span&gt;&lt;span&gt;&amp;gt;&lt;/span&gt;&lt;span&gt; best_score:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            best_score &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; score&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            best_corners &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            best_center &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; perspective_center(corners)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    corners, center, is_pred &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; tracker.update(best_corners, best_center)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    target_pt &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; center &lt;/span&gt;&lt;span&gt;if&lt;/span&gt;&lt;span&gt; center &lt;/span&gt;&lt;span&gt;else&lt;/span&gt;&lt;span&gt; None&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    # ---------- 计算偏移量&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; target_pt:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        offset_x &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (target_pt[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; IMG_CX&lt;/span&gt;&lt;span&gt;) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; IMG_CX&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        offset_y &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; (target_pt[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;] &lt;/span&gt;&lt;span&gt;-&lt;/span&gt;&lt;span&gt; IMG_CY&lt;/span&gt;&lt;span&gt;) &lt;/span&gt;&lt;span&gt;/&lt;/span&gt;&lt;span&gt; IMG_CY&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    else&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        offset_x, offset_y &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; 0.0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0.0&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    # ---------- 串口发送偏移量给STM32&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    now &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; ticks_ms()&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; ticks_diff(now, last_send_time) &lt;/span&gt;&lt;span&gt;&amp;gt;=&lt;/span&gt;&lt;span&gt; SEND_INTERVAL_MS&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        send_offset(uart, offset_x, offset_y)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        last_send_time &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; now&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    # ---------- 绘制调试信息&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    img.draw_cross(&lt;/span&gt;&lt;span&gt;IMG_CX&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;IMG_CY&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;size&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;5&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;color&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;255&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;255&lt;/span&gt;&lt;span&gt;), &lt;/span&gt;&lt;span&gt;thickness&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; corners:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        for&lt;/span&gt;&lt;span&gt; i &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; range&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;4&lt;/span&gt;&lt;span&gt;):&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            c1 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[i]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            c2 &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; corners[(i &lt;/span&gt;&lt;span&gt;+&lt;/span&gt;&lt;span&gt; 1&lt;/span&gt;&lt;span&gt;) &lt;/span&gt;&lt;span&gt;%&lt;/span&gt;&lt;span&gt; 4&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            img.draw_line(&lt;/span&gt;&lt;span&gt;int&lt;/span&gt;&lt;span&gt;(c1[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]), &lt;/span&gt;&lt;span&gt;int&lt;/span&gt;&lt;span&gt;(c1[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]), &lt;/span&gt;&lt;span&gt;int&lt;/span&gt;&lt;span&gt;(c2[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]), &lt;/span&gt;&lt;span&gt;int&lt;/span&gt;&lt;span&gt;(c2[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]),&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                         color&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;255&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;), &lt;/span&gt;&lt;span&gt;thickness&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        for&lt;/span&gt;&lt;span&gt; c &lt;/span&gt;&lt;span&gt;in&lt;/span&gt;&lt;span&gt; corners:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            img.draw_circle(&lt;/span&gt;&lt;span&gt;int&lt;/span&gt;&lt;span&gt;(c[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]), &lt;/span&gt;&lt;span&gt;int&lt;/span&gt;&lt;span&gt;(c[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]), &lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;color&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;255&lt;/span&gt;&lt;span&gt;), &lt;/span&gt;&lt;span&gt;fill&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;True&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        # 画对角线用于调试&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        img.draw_line(&lt;/span&gt;&lt;span&gt;int&lt;/span&gt;&lt;span&gt;(corners[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]), &lt;/span&gt;&lt;span&gt;int&lt;/span&gt;&lt;span&gt;(corners[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]),&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                      int&lt;/span&gt;&lt;span&gt;(corners[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]), &lt;/span&gt;&lt;span&gt;int&lt;/span&gt;&lt;span&gt;(corners[&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]),&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                      color&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;255&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;128&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;), &lt;/span&gt;&lt;span&gt;thickness&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        img.draw_line(&lt;/span&gt;&lt;span&gt;int&lt;/span&gt;&lt;span&gt;(corners[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]), &lt;/span&gt;&lt;span&gt;int&lt;/span&gt;&lt;span&gt;(corners[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]),&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                      int&lt;/span&gt;&lt;span&gt;(corners[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;]), &lt;/span&gt;&lt;span&gt;int&lt;/span&gt;&lt;span&gt;(corners[&lt;/span&gt;&lt;span&gt;3&lt;/span&gt;&lt;span&gt;][&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;]),&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;                      color&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;255&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;128&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;), &lt;/span&gt;&lt;span&gt;thickness&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; target_pt:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        img.draw_cross(target_pt[&lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;], target_pt[&lt;/span&gt;&lt;span&gt;1&lt;/span&gt;&lt;span&gt;], &lt;/span&gt;&lt;span&gt;size&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;6&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;color&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;255&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;), &lt;/span&gt;&lt;span&gt;thickness&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;2&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        img.draw_string_advanced(&lt;/span&gt;&lt;span&gt;5&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;30&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;10&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;            &quot;Off:&lt;/span&gt;&lt;span&gt;%.3f&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;span&gt;%.3f&lt;/span&gt;&lt;span&gt;&quot;&lt;/span&gt;&lt;span&gt; %&lt;/span&gt;&lt;span&gt; (offset_x, offset_y), &lt;/span&gt;&lt;span&gt;color&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;255&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;255&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;0&lt;/span&gt;&lt;span&gt;))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        print&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;f&lt;/span&gt;&lt;span&gt;&quot;offset_x:&lt;/span&gt;&lt;span&gt;{&lt;/span&gt;&lt;span&gt;offset_x&lt;/span&gt;&lt;span&gt;:.3f&lt;/span&gt;&lt;span&gt;}&lt;/span&gt;&lt;span&gt;,offset_y:&lt;/span&gt;&lt;span&gt;{&lt;/span&gt;&lt;span&gt;offset_y&lt;/span&gt;&lt;span&gt;:.3f&lt;/span&gt;&lt;span&gt;}&lt;/span&gt;&lt;span&gt;&quot;&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    status &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; &quot;PRED&quot;&lt;/span&gt;&lt;span&gt; if&lt;/span&gt;&lt;span&gt; is_pred &lt;/span&gt;&lt;span&gt;else&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;span&gt;&quot;OK&quot;&lt;/span&gt;&lt;span&gt; if&lt;/span&gt;&lt;span&gt; center &lt;/span&gt;&lt;span&gt;else&lt;/span&gt;&lt;span&gt; &quot;LOST&quot;&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    img.draw_string_advanced(&lt;/span&gt;&lt;span&gt;5&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;5&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;10&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        &quot;&lt;/span&gt;&lt;span&gt;%.1f&lt;/span&gt;&lt;span&gt;fps &lt;/span&gt;&lt;span&gt;%s&lt;/span&gt;&lt;span&gt;&quot;&lt;/span&gt;&lt;span&gt; %&lt;/span&gt;&lt;span&gt; (clock.fps(), status), &lt;/span&gt;&lt;span&gt;color&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;255&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;255&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;255&lt;/span&gt;&lt;span&gt;))&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    Display.show_image(img,&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        x&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;IDE_w&lt;/span&gt;&lt;span&gt; -&lt;/span&gt;&lt;span&gt; IMG_W&lt;/span&gt;&lt;span&gt;) &lt;/span&gt;&lt;span&gt;//&lt;/span&gt;&lt;span&gt; 2&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        y&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;IDE_h&lt;/span&gt;&lt;span&gt; -&lt;/span&gt;&lt;span&gt; IMG_H&lt;/span&gt;&lt;span&gt;) &lt;/span&gt;&lt;span&gt;//&lt;/span&gt;&lt;span&gt; 2&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    frame_count &lt;/span&gt;&lt;span&gt;+=&lt;/span&gt;&lt;span&gt; 1&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    if&lt;/span&gt;&lt;span&gt; frame_count &lt;/span&gt;&lt;span&gt;%&lt;/span&gt;&lt;span&gt; 50&lt;/span&gt;&lt;span&gt; ==&lt;/span&gt;&lt;span&gt; 0&lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;        gc.collect()&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;</content:encoded></item><item><title>电控板块第一篇文章</title><link>https://blog.rebuffed.cloud/posts/Electronic-control-test/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/Electronic-control-test/</guid><description>这是电控板块的第一篇文章，仅仅用来测试功能</description><pubDate>Fri, 27 Feb 2026 00:00:00 GMT</pubDate><content:encoded>&lt;section&gt;&lt;h2&gt;代码&lt;a href=&quot;#代码&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;这是电控板块的第一篇文章，仅仅用来测试功能&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;</content:encoded></item><item><title>视觉板块第一篇文章</title><link>https://blog.rebuffed.cloud/posts/encrypted-example/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/encrypted-example/</guid><description>这是视觉板块下的第一篇文章，仅仅用来测试功能</description><pubDate>Fri, 27 Feb 2026 00:00:00 GMT</pubDate><content:encoded>&lt;section&gt;&lt;h2&gt;代码&lt;a href=&quot;#代码&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;这是视觉板块下的第一篇文章，仅仅用来测试功能&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;</content:encoded></item><item><title>Linux板块第一篇文章</title><link>https://blog.rebuffed.cloud/posts/linux-test-1/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/linux-test-1/</guid><description>这是Linux板块的第一篇文章，仅仅用来测试功能</description><pubDate>Fri, 27 Feb 2026 00:00:00 GMT</pubDate><content:encoded>&lt;section&gt;&lt;h2&gt;代码&lt;a href=&quot;#代码&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;这是Linux板块的第一篇文章，仅仅用来测试功能&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;</content:encoded></item><item><title>基于HAL库的OLED的驱动库（IIC）</title><link>https://blog.rebuffed.cloud/posts/oled_driver/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/oled_driver/</guid><description>基于HAL库的OLED的驱动库（IIC）</description><pubDate>Fri, 10 Jul 2026 00:00:00 GMT</pubDate><content:encoded>&lt;section&gt;&lt;h2&gt;基于HAL库的OLED的驱动库&lt;a href=&quot;#基于hal库的oled的驱动库&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;这个库是在江协开源的OLED库上修改的（感谢江协开源），这个库适配于4脚IIC版本的OLED。&lt;/p&gt;&lt;/section&gt;
+&lt;section&gt;&lt;h2&gt;简单介绍&lt;a href=&quot;#简单介绍&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;section&gt;&lt;h3&gt;修改引脚&lt;a href=&quot;#修改引脚&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;/*引脚配置*/&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;#define&lt;/span&gt;&lt;span&gt; OLED_W_SCL&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;x&lt;/span&gt;&lt;span&gt;)  &lt;/span&gt;&lt;span&gt;HAL_GPIO_WritePin&lt;/span&gt;&lt;span&gt;(GPIOB, GPIO_PIN_8, (x) &lt;/span&gt;&lt;span&gt;?&lt;/span&gt;&lt;span&gt; GPIO_PIN_SET &lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;span&gt; GPIO_PIN_RESET)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;#define&lt;/span&gt;&lt;span&gt; OLED_W_SDA&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;x&lt;/span&gt;&lt;span&gt;)  &lt;/span&gt;&lt;span&gt;HAL_GPIO_WritePin&lt;/span&gt;&lt;span&gt;(GPIOB, GPIO_PIN_9, (x) &lt;/span&gt;&lt;span&gt;?&lt;/span&gt;&lt;span&gt; GPIO_PIN_SET &lt;/span&gt;&lt;span&gt;:&lt;/span&gt;&lt;span&gt; GPIO_PIN_RESET)&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;/*默认适配stm32f103c8t6*/&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;/*可根据需求自行修改*/&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;&lt;section&gt;&lt;h3&gt;使用示例&lt;a href=&quot;#使用示例&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h3&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;/*OLED初始化*/&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;OLED_Init&lt;/span&gt;&lt;span&gt;();&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;/*OLED清屏*/&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;OLED_Clear&lt;/span&gt;&lt;span&gt;();&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;/*&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Line 显示行：1~4&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Column 显示列：1~16&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;char 显示字符&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;使用示例 OLED_ShowChar(1, 1, &apos;A&apos;);&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;*/&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;void&lt;/span&gt;&lt;span&gt; OLED_ShowChar&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Line&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Column&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;char&lt;/span&gt;&lt;span&gt; Char&lt;/span&gt;&lt;span&gt;);&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;/*&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Line 显示行：1~4&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Column 显示列：1~16&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;String 显示字符串&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;使用示例 OLED_ShowString(1, 1, &quot;Hello&quot;);&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;*/&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;void&lt;/span&gt;&lt;span&gt; OLED_ShowString&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Line&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Column&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;char&lt;/span&gt;&lt;span&gt; *&lt;/span&gt;&lt;span&gt;String&lt;/span&gt;&lt;span&gt;);&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;/*&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Line 显示行：1~4&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Column 显示列：1~16&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Num 显示数字&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Length 数字位数&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;使用示例 OLED_ShowNum(1, 7, 123, 3);&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;*/&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;void&lt;/span&gt;&lt;span&gt; OLED_ShowNum&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Line&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Column&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint32_t&lt;/span&gt;&lt;span&gt; Number&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Length&lt;/span&gt;&lt;span&gt;);&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;/*&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Line 显示行：1~4&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Column 显示列：1~16&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Number 显示有符号的数字&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Length 数字位数&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;使用示例 OLED_ShowNum(1, 7, -123, 3);&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;*/&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;void&lt;/span&gt;&lt;span&gt; OLED_ShowSignedNum&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Line&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Column&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;int32_t&lt;/span&gt;&lt;span&gt; Number&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Length&lt;/span&gt;&lt;span&gt;);&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;/*&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Line 显示行：1~4&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Column 显示列：1~16&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Number 显示十六进制数字&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Length 数字位数&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;使用示例 OLED_ShowHexNum(3, 1, 0x1A, 2);&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;*/&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;void&lt;/span&gt;&lt;span&gt; OLED_ShowHexNum&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Line&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Column&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint32_t&lt;/span&gt;&lt;span&gt; Number&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Length&lt;/span&gt;&lt;span&gt;);&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;/*&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Line 显示行：1~4&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Column 显示列：1~16&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Number 显示二进制数字&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;Length 数字位数&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;使用示例 OLED_ShowBinNum(4, 1, 0x20, 8);&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;*/&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;void&lt;/span&gt;&lt;span&gt; OLED_ShowBinNum&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Line&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Column&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint32_t&lt;/span&gt;&lt;span&gt; Number&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;uint8_t&lt;/span&gt;&lt;span&gt; Length&lt;/span&gt;&lt;span&gt;);&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;&lt;/section&gt;
+&lt;section&gt;&lt;h2&gt;驱动文件的获取&lt;a href=&quot;#驱动文件的获取&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;https://github.com/Lrebu/Driver&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;
+&lt;section&gt;&lt;h2&gt;结尾&lt;a href=&quot;#结尾&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;再次感谢江协的开源，各位在使用这个OLED驱动库的时候如果出现问题，请将问题反馈至&lt;a href=&quot;mailto:1599161405@qq.com&quot;&gt;1599161405@qq.com&lt;/a&gt;，我会抽空解决&lt;/p&gt;&lt;/section&gt;</content:encoded></item><item><title>Blog生成器</title><link>https://blog.rebuffed.cloud/posts/Blog%E7%94%9F%E6%88%90%E5%99%A8/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/Blog%E7%94%9F%E6%88%90%E5%99%A8/</guid><description>可生成 .md 文件的 Blog 生成器</description><pubDate>Sun, 03 May 2026 00:00:00 GMT</pubDate><content:encoded>&lt;section&gt;&lt;h2&gt;Blog生成器（生成.md文件）&lt;a href=&quot;#blog生成器生成md文件&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;可生成 .md 文件的 Blog 生成器，提供所见即所得的 Markdown 编辑体验。&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;//链接&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;https://github.com/Lrebu/Blog-Generator-release&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;</content:encoded></item><item><title>demo</title><link>https://blog.rebuffed.cloud/posts/demo/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/demo/</guid><description>demo</description><pubDate>Sun, 03 May 2026 00:00:00 GMT</pubDate><content:encoded>&lt;section&gt;&lt;h2&gt;demo&lt;a href=&quot;#demo&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;demo&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;# 在这里输入代码&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;print&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;&quot;Hello Mizuki&quot;&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;figure&gt;&lt;img /&gt;&lt;/figure&gt;&lt;/section&gt;</content:encoded></item><item><title>Log生成器</title><link>https://blog.rebuffed.cloud/posts/Log%E7%94%9F%E6%88%90%E5%99%A8/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/Log%E7%94%9F%E6%88%90%E5%99%A8/</guid><description>日志生成器，节省写日志的时间</description><pubDate>Sun, 03 May 2026 00:00:00 GMT</pubDate><content:encoded>&lt;section&gt;&lt;h2&gt;Log生成器&lt;a href=&quot;#log生成器&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;日志生成器，节省写日志的时间。&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;//链接&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;https://github.com/Lrebu/Log-Generator-release&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;</content:encoded></item><item><title>Simple Guides for Mizuki</title><link>https://blog.rebuffed.cloud/posts/guide/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/guide/</guid><description>How to use this blog template.</description><pubDate>Mon, 01 Apr 2024 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;This blog template is built with &lt;a href=&quot;https://astro.build/&quot;&gt;Astro&lt;/a&gt;. For the things that are not mentioned in this guide, you may find the answers in the &lt;a href=&quot;https://docs.astro.build/&quot;&gt;Astro Docs&lt;/a&gt;.&lt;/p&gt;
+&lt;section&gt;&lt;h2&gt;Front-matter of Posts&lt;a href=&quot;#front-matter-of-posts&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;---&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;title&lt;/span&gt;&lt;span&gt;: &lt;/span&gt;&lt;span&gt;My First Blog Post&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;published&lt;/span&gt;&lt;span&gt;: &lt;/span&gt;&lt;span&gt;2023-09-09&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;description&lt;/span&gt;&lt;span&gt;: &lt;/span&gt;&lt;span&gt;This is the first post of my new Astro blog.&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;image&lt;/span&gt;&lt;span&gt;: &lt;/span&gt;&lt;span&gt;./cover.jpg&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;tags&lt;/span&gt;&lt;span&gt;: [&lt;/span&gt;&lt;span&gt;Foo&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;Bar&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;category&lt;/span&gt;&lt;span&gt;: &lt;/span&gt;&lt;span&gt;Front-end&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;draft&lt;/span&gt;&lt;span&gt;: &lt;/span&gt;&lt;span&gt;false&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;---&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;div&gt;&lt;table&gt;
 &lt;thead&gt;
 &lt;tr&gt;
 &lt;th&gt;Attribute&lt;/th&gt;
@@ -729,7 +571,7 @@ draft: false
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;priority&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;The priority of the pinned post. Smaller value means higher priority (0, 1, 2...).&lt;/td&gt;
+&lt;td&gt;The priority of the pinned post. Smaller value means higher priority (0, 1, 2…).&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;description&lt;/code&gt;&lt;/td&gt;
@@ -737,7 +579,7 @@ draft: false
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;image&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;The cover image path of the post.&amp;lt;br/&amp;gt;1. Start with &lt;code&gt;http://&lt;/code&gt; or &lt;code&gt;https://&lt;/code&gt;: Use web image&amp;lt;br/&amp;gt;2. Start with &lt;code&gt;/&lt;/code&gt;: For image in &lt;code&gt;public&lt;/code&gt; dir&amp;lt;br/&amp;gt;3. With none of the prefixes: Relative to the markdown file&lt;/td&gt;
+&lt;td&gt;The cover image path of the post.&lt;br /&gt;1. Start with &lt;code&gt;http://&lt;/code&gt; or &lt;code&gt;https://&lt;/code&gt;: Use web image&lt;br /&gt;2. Start with &lt;code&gt;/&lt;/code&gt;: For image in &lt;code&gt;public&lt;/code&gt; dir&lt;br /&gt;3. With none of the prefixes: Relative to the markdown file&lt;/td&gt;
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;tags&lt;/code&gt;&lt;/td&gt;
@@ -761,16 +603,12 @@ draft: false
 &lt;/tr&gt;
 &lt;tr&gt;
 &lt;td&gt;&lt;code&gt;draft&lt;/code&gt;&lt;/td&gt;
-&lt;td&gt;If this post is still a draft, which won&apos;t be displayed.&lt;/td&gt;
+&lt;td&gt;If this post is still a draft, which won’t be displayed.&lt;/td&gt;
 &lt;/tr&gt;
 &lt;/tbody&gt;
-&lt;/table&gt;
-&lt;h2&gt;Where to Place the Post Files&lt;/h2&gt;
-&lt;p&gt;Your post files should be placed in &lt;code&gt;src/content/posts/&lt;/code&gt; directory. You can also create sub-directories to better organize your posts and assets.&lt;/p&gt;
-&lt;pre&gt;&lt;code&gt;src/content/posts/
-├── post-1.md
-└── post-2/
-    ├── cover.webp
-    └── index.md
-&lt;/code&gt;&lt;/pre&gt;
-</content:encoded></item></channel></rss>
+&lt;/table&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;section&gt;&lt;h2&gt;Where to Place the Post Files&lt;a href=&quot;#where-to-place-the-post-files&quot;&gt;&lt;span&gt;#&lt;/span&gt;&lt;/a&gt;&lt;/h2&gt;&lt;p&gt;Your post files should be placed in &lt;code&gt;src/content/posts/&lt;/code&gt; directory. You can also create sub-directories to better organize your posts and assets.&lt;/p&gt;&lt;pre&gt;&lt;code&gt;&lt;span&gt;&lt;span&gt;src/content/posts/&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;├── post-1.md&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;└── post-2/&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    ├── cover.webp&lt;/span&gt;&lt;/span&gt;
+&lt;span&gt;&lt;span&gt;    └── index.md&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/section&gt;</content:encoded></item><item><title>🔒 永磁同步电机</title><link>https://blog.rebuffed.cloud/posts/pmsm_motor/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/pmsm_motor/</guid><description>该文章内容已加密，请输入密码后查看。</description><pubDate>Thu, 05 Oct 2023 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;&lt;em&gt;🔒 本文已加密保护，请访问博客网站输入密码阅读全文。&lt;/em&gt;&lt;/p&gt;</content:encoded></item><item><title>🔒 AxDrive-L 硬件设计报告</title><link>https://blog.rebuffed.cloud/posts/AxDrive-L_hardware_design_report/</link><guid isPermaLink="true">https://blog.rebuffed.cloud/posts/AxDrive-L_hardware_design_report/</guid><description>该文章内容已加密，请输入密码后查看。</description><pubDate>Mon, 02 Oct 2023 00:00:00 GMT</pubDate><content:encoded>&lt;p&gt;&lt;em&gt;🔒 本文已加密保护，请访问博客网站输入密码阅读全文。&lt;/em&gt;&lt;/p&gt;</content:encoded></item></channel></rss>
