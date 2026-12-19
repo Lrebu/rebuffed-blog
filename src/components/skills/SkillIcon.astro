@@ -1,0 +1,34 @@
+---
+import { icons as simpleIcons } from "@iconify-json/simple-icons";
+import { Icon } from "astro-icon/components";
+import { services } from "../../config";
+import type { Skill } from "../../data/skills";
+import RemoteIcon from "../misc/Icon.astro";
+
+interface Props {
+	skill: Skill;
+	class: string;
+}
+
+const { skill, class: className } = Astro.props;
+const color = skill.color && skill.color !== "#000000" ? skill.color : "rgb(99 102 241)";
+const fallback = skill.name.charAt(0);
+
+// 兼容原有 logos 图标名，关闭远程服务时使用本地图标。
+const aliases: Record<string, string> = {
+	"logos:c-plusplus": "cplusplus",
+	"logos:opencv": "opencv",
+	"logos:cypress-icon": "cypress",
+};
+const localName = skill.icon.startsWith("simple-icons:")
+	? skill.icon.slice("simple-icons:".length)
+	: aliases[skill.icon];
+---
+
+{services.remoteIcons ? (
+  <RemoteIcon icon={skill.icon} class={className} color={color} fallback={fallback} loading="eager" />
+) : localName && Object.hasOwn(simpleIcons.icons, localName) ? (
+  <Icon name={`simple-icons:${localName}`} class={className} style={{ color }} aria-hidden="true" />
+) : (
+  <span class={className} style={{ color }} aria-hidden="true">{fallback}</span>
+)}

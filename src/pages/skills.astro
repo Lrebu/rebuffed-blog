@@ -1,6 +1,6 @@
 ---
-import Icon from "../components/misc/Icon.astro";
 import IconifyLoader from "../components/misc/IconifyLoader.astro";
+import SkillIcon from "../components/skills/SkillIcon.astro";
 import SkillsChart from "../components/skills/SkillsChart.astro";
 import { siteConfig } from "../config";
 import { UNCATEGORIZED } from "../constants/constants";
@@ -115,7 +115,7 @@ const allIcons = skillsData.map((skill) => skill.icon).filter(Boolean);
   <!-- 图标加载器，预加载所有技能图标 -->
   <IconifyLoader preloadIcons={allIcons} />
   <div class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32">
-    <div class="card-base z-10 px-9 py-6 relative w-full">
+    <div class="card-base z-10 px-6 sm:px-9 py-6 relative w-full">
       <!-- 页面标题 -->
       <div class="flex flex-col items-start justify-center mb-8">
         <h1 class="text-4xl font-bold text-90 mb-2 relative
@@ -145,13 +145,7 @@ const allIcons = skillsData.map((skill) => skill.icon).filter(Boolean);
                 <div class="flex items-start gap-4">
                   {skill.icon && (
                     <div class="w-12 h-12 rounded-lg flex items-center justify-center" style={`background-color: ${skill.color || 'rgb(99 102 241)'}20`}>
-                      <Icon 
-                        icon={skill.icon} 
-                        class="text-2xl" 
-                        color={skill.color && skill.color !== '#000000' ? skill.color : 'rgb(99 102 241)'}
-                        fallback={skill.name.charAt(0)}
-                        loading="eager"
-                      />
+                      <SkillIcon skill={skill} class="text-2xl" />
                     </div>
                   )}
                   <div class="flex-1">
@@ -218,17 +212,11 @@ const allIcons = skillsData.map((skill) => skill.icon).filter(Boolean);
               </h2>
               <div class="skills-grid-container grid grid-cols-1 gap-4">
                 {categorySkills.map((skill) => (
-                  <div class="bg-transparent rounded-lg border border-(--line-divider) p-4 hover:shadow-lg transition-shadow duration-300">
+                  <div class="only:col-span-full bg-transparent rounded-lg border border-(--line-divider) p-4 hover:shadow-lg transition-shadow duration-300">
                     <div class="flex items-start gap-3">
                       {skill.icon && (
                         <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={`background-color: ${skill.color || 'rgb(99 102 241)'}20`}>
-                          <Icon 
-                            icon={skill.icon} 
-                            class="text-lg" 
-                            color={skill.color && skill.color !== '#000000' ? skill.color : 'rgb(99 102 241)'}
-                            fallback={skill.name.charAt(0)}
-                            loading="eager"
-                          />
+                          <SkillIcon skill={skill} class="text-lg" />
                         </div>
                       )}
                       <div class="flex-1 min-w-0">
@@ -243,7 +231,7 @@ const allIcons = skillsData.map((skill) => skill.icon).filter(Boolean);
                              i18n(I18nKey.skillLevelBeginner)}
                           </span>
                         </div>
-                        <p class="text-60 mb-2 text-sm line-clamp-2">
+                        <p class="text-60 mb-2 text-sm">
                           {skill.description}
                         </p>
                         <div class="text-xs text-60">
