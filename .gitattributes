@@ -1,1 +1,9 @@
-*.js linguist-language=astro
+* text=auto
+*.ts text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.astro text eol=lf
+*.svelte text eol=lf
+*.styl text eol=lf
+*.css text eol=lf
+*.json text eol=lf

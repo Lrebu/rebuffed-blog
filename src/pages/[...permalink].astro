@@ -1,0 +1,119 @@
+---
+import { type CollectionEntry } from "astro:content";
+import Article from "@components/organisms/PostArticle.astro";
+import { discoverArticles } from "@utils/article-discovery";
+import {
+	getPostCatalog,
+	getSeriesCatalog,
+	type PostForList,
+} from "@utils/content-utils";
+import {
+	generatePermalinkSlug,
+	hasCustomPermalink,
+	initPostIdMap,
+} from "@utils/permalink-utils";
+import {
+	isHiddenPost,
+	navigationForPost,
+	type PostNavigation,
+} from "@utils/post-visibility";
+import {
+	buildSeriesContexts,
+	type SeriesPostContext,
+} from "@utils/series-utils";
+import { getPostUrl } from "@utils/url-utils";
+import {
+	articleConfig,
+	permalinkConfig,
+	resolveArticleDiscoveryOptions,
+	seriesConfig,
+} from "@/config";
+
+export async function getStaticPaths() {
+	const { all, listed, navigation } = await getPostCatalog();
+	initPostIdMap(all);
+
+	// 推荐候选只用列出版（与 posts/[...slug].astro 一致）
+	const discoveryCandidates = listed.map((entry) => ({
+		slug: entry.id,
+		data: entry.data,
+	}));
+	const discoveryOptions = resolveArticleDiscoveryOptions(articleConfig);
+
+	// 与 posts/[...slug].astro 保持一致：permalink 路由同样承载文章内系列卡；
+	// 两条链（列出版 / 全量）分别供公开文章与未列出文章使用；功能关闭时不查集合（零额外负担）
+	const seriesCatalog = seriesConfig.enable ? await getSeriesCatalog() : null;
+	const buildContexts = (
+		source: CollectionEntry<"posts">[],
+	): Map<string, SeriesPostContext> =>
+		seriesCatalog
+			? buildSeriesContexts({
+					catalog: seriesCatalog,
+					posts: source.map((entry) => ({
+						slug: entry.id,
+						title: entry.data.title,
+						published: entry.data.published,
+						series: entry.data.series,
+						seriesOrder: entry.data.seriesOrder,
+						url: getPostUrl(entry),
+					})),
+				})
+			: new Map<string, SeriesPostContext>();
+	const seriesContextsFull = buildContexts(all);
+	const seriesContextsListed = buildContexts(listed);
+
+	const paths: {
+		params: { permalink: string };
+		props: {
+			entry: CollectionEntry<"posts">;
+			navigation: PostNavigation;
+			discovery: { related: PostForList[]; random: PostForList[] };
+			series: SeriesPostContext | null;
+		};
+	}[] = [];
+
+	const permalinkOwners = new Map<string, string>();
+	for (const entry of all) {
+		let permalink: string | null = null;
+
+		if (hasCustomPermalink(entry) || permalinkConfig.enable) {
+			permalink = generatePermalinkSlug(entry);
+		}
+
+		if (permalink) {
+			const owner = permalinkOwners.get(permalink);
+			if (owner !== undefined) {
+				throw new Error(
+					`Duplicate permalink /${permalink}/ for posts ${owner} and ${entry.id}`,
+				);
+			}
+			permalinkOwners.set(permalink, entry.id);
+			const discovery = discoveryOptions
+				? discoverArticles(
+						{ slug: entry.id, data: entry.data },
+						discoveryCandidates,
+						discoveryOptions.relatedCount,
+						discoveryOptions.randomCount,
+					)
+				: { related: [], random: [] };
+
+			paths.push({
+				params: { permalink },
+				props: {
+					entry,
+					navigation: navigationForPost(entry, navigation),
+					discovery,
+					series:
+						(isHiddenPost(entry)
+							? seriesContextsFull
+							: seriesContextsListed
+						).get(entry.id) ?? null,
+				},
+			});
+		}
+	}
+
+	return paths;
+}
+---
+<Article {...Astro.props} />

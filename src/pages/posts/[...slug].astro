@@ -1,28 +1,128 @@
 ---
-import Article from "@components/post/Article.astro";
-import { getSortedPosts } from "@utils/content-utils";
-import { getPostUrl, getPostUrlByAlias, getPostUrlBySlug } from "@utils/url-utils";
+import { type CollectionEntry } from "astro:content";
+import Article from "@components/organisms/PostArticle.astro";
+import { discoverArticles } from "@utils/article-discovery";
+import {
+	getPostCatalog,
+	getSeriesCatalog,
+	type PostForList,
+} from "@utils/content-utils";
+import { initPostIdMap } from "@utils/permalink-utils";
+import {
+	isHiddenPost,
+	navigationForPost,
+	type PostNavigation,
+} from "@utils/post-visibility";
+import {
+	buildSeriesContexts,
+	type SeriesPostContext,
+} from "@utils/series-utils";
+import {
+	getPostUrl,
+	getPostUrlByAlias,
+	getPostUrlBySlug,
+	removeFileExtension,
+} from "@utils/url-utils";
+import {
+	articleConfig,
+	resolveArticleDiscoveryOptions,
+	seriesConfig,
+} from "@/config";
 
 export async function getStaticPaths() {
-	const posts = await getSortedPosts();
-	const paths: { params: { slug: string }; props: { entry: (typeof posts)[number]; canonical: string; redirect: boolean } }[] = [];
+	const { all, listed, navigation } = await getPostCatalog();
+	initPostIdMap(all);
+
+	// 系列上下文两条链：公开文章页只看到列出版，未列出（hidden）文章自己的页面
+	// 看到完整系列——与相邻导航的两条链一致。功能关闭时不查集合（零额外负担）。
+	const seriesCatalog = seriesConfig.enable ? await getSeriesCatalog() : null;
+	const buildContexts = (
+		source: CollectionEntry<"posts">[],
+	): Map<string, SeriesPostContext> =>
+		seriesCatalog
+			? buildSeriesContexts({
+					catalog: seriesCatalog,
+					posts: source.map((entry) => ({
+						slug: entry.id,
+						title: entry.data.title,
+						published: entry.data.published,
+						series: entry.data.series,
+						seriesOrder: entry.data.seriesOrder,
+						url: getPostUrl(entry),
+					})),
+				})
+			: new Map<string, SeriesPostContext>();
+	const seriesContextsFull = buildContexts(all);
+	const seriesContextsListed = buildContexts(listed);
+
+	// 推荐候选只用列出版：未列出文章不参与别人的推荐，自己的推荐也只指向公开文章
+	const discoveryCandidates = listed.map((entry) => ({
+		slug: entry.id,
+		data: entry.data,
+	}));
+	const discoveryOptions = resolveArticleDiscoveryOptions(articleConfig);
+
 	const owners = new Map<string, string>();
+	const paths: {
+		params: { slug: string };
+		props: {
+			canonical: string;
+			redirect: boolean;
+			entry: CollectionEntry<"posts">;
+			navigation: PostNavigation;
+			discovery: { related: PostForList[]; random: PostForList[] };
+			series: SeriesPostContext | null;
+		};
+	}[] = [];
 
-	for (const entry of posts) {
+	for (const entry of all) {
+		const defaultSlug = removeFileExtension(entry.id);
+		const discoverable = { slug: entry.id, data: entry.data };
+		const discovery = discoveryOptions
+			? discoverArticles(
+					discoverable,
+					discoveryCandidates,
+					discoveryOptions.relatedCount,
+					discoveryOptions.randomCount,
+				)
+			: { related: [], random: [] };
+		const postNavigation = navigationForPost(entry, navigation);
+		const series =
+			(isHiddenPost(entry) ? seriesContextsFull : seriesContextsListed).get(
+				entry.id,
+			) ?? null;
+
 		const canonical = getPostUrl(entry);
-		const urls = new Set([getPostUrlBySlug(entry.id), canonical]);
+		const urls = new Set([getPostUrlBySlug(defaultSlug), canonical]);
 		if (entry.data.alias) urls.add(getPostUrlByAlias(entry.data.alias));
-
 		for (const url of urls) {
 			if (!url.startsWith("/posts/")) continue;
 			const slug = url.slice("/posts/".length, -1);
 			if (owners.has(slug)) {
-				throw new Error("Duplicate post URL " + url + " for " + owners.get(slug) + " and " + entry.id);
+				throw new Error(
+					"重复的文章地址 " +
+						url +
+						"，来自 " +
+						owners.get(slug) +
+						" 和 " +
+						entry.id,
+				);
 			}
 			owners.set(slug, entry.id);
-			paths.push({ params: { slug }, props: { entry, canonical, redirect: url !== canonical } });
+			paths.push({
+				params: { slug },
+				props: {
+					entry,
+					navigation: postNavigation,
+					discovery,
+					series,
+					canonical,
+					redirect: url !== canonical,
+				},
+			});
 		}
 	}
+
 	return paths;
 }
 
@@ -42,4 +142,4 @@ const { entry, canonical, redirect } = Astro.props;
 		</head>
 		<body data-pagefind-ignore><a href={canonical}>{entry.data.title}</a></body>
 	</html>
-) : <Article entry={entry} />}
+) : <Article {...Astro.props} />}

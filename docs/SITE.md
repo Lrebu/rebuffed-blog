@@ -2,7 +2,7 @@
 
 ## 写作与预览
 
-使用 Node.js 24 和 pnpm 10.22.0。首次安装运行 `pnpm install --frozen-lockfile`。
+使用 Node.js 26.13.0 和 pnpm 11.28.2。首次安装运行 `pnpm install --frozen-lockfile`。
 用 `pnpm new-post my-note` 建立 Markdown 文件，`pnpm dev` 开发预览。未准备公开的文章请设置 `draft: true`。
 开发环境显示草稿，搜索使用示例数据。实际全文搜索和字体子集需在生产构建后检查。
 
@@ -14,15 +14,27 @@ pnpm preview
 ```
 
 构建输出位于 `dist/`。检查脚本会核对文章路径、旧链接、站点地图、搜索索引、横幅和站内资源。
-GitHub Actions 使用同一套命令。Vercel 的安装和构建命令见 `vercel.json`。
+GitHub Actions 使用同一套命令。Vercel 项目选 Node.js 26.x，安装和构建命令见 `vercel.json`。
 保留文章文件名可以让旧网址继续跳转到新 `alias`。若修改已对外发布的别名，记得另行保留旧别名的跳转规则。
 
-## 图片与外部服务
+## Shirone 设置
 
-- 在 `src/config.ts` 的 `bannerImages` 中设置横幅和全屏壁纸。原图位于 `originals/`，替换同名原图后运行 `pnpm optimize-banners`，将生成的 WebP 和原图一起提交。新增图片时同步更新转换脚本和配置。
-- `services` 管理 Google Tag Manager、Clarity、Umami 和远程图标，默认关闭。常用交互图标随站点打包。启用包含额外图标的可选页面时，可以开启 `remoteIcons`。
-- `musicPlayerConfig.enable` 控制音乐。在线模式在用户首次展开播放器时才请求歌单。切到 `local` 后重新构建可发布本地音乐。
-- `featurePages` 管理可选页面，导航会隐藏已关闭页面和空菜单。关闭相册、本地音乐或看板娘时，仅从生产产物剔除相应的内置示例资源。项目里的源文件保留。
+本站使用 [Shirone 源码模式](https://docs.shirone.mysqil.com/guide/get-started/)。默认语言为简体中文，时区为上海。文章仍在 `src/content/posts/`，保留原来的文件名、别名和相对图片路径。
+
+| 修改内容 | 文件 |
+| --- | --- |
+| 域名、语言、建站日期、横幅和轮播文字 | `src/config/siteConfig.ts` |
+| 头像、个人简介和外部链接 | `src/config/profileConfig.ts`、`src/config/navBarConfig.ts` |
+| 公告、关于页 | `src/config/announcementConfig.ts`、`src/content/spec/about.md` |
+| 技能分类、评级和经验 | `src/config/skillsConfig.ts`、`src/data/skills.ts` |
+| 侧栏、按需加载的网易云歌单 | `src/config/sidebarConfig.ts`、`src/config/musicConfig.ts` |
+| 评论与统计开关 | `src/config/commentConfig.ts`、`src/config/umamiConfig.ts` |
+
+- 技能等级可用 `beginner`、`intermediate`、`advanced`、`expert`，经验按年、月填写。
+- 横幅原图在 `originals/`，替换后运行 `pnpm optimize-banners`。启用其他页面前先将对应示例数据和图片替换为自己的内容。
+- 音乐播放器仅在交互后请求网易云歌单。使用 Shirone 默认的 Meting 服务（api.injahow.cn），可在 `src/config/musicConfig.ts` 中改用其他服务或关闭播放器。
+- 文章设置 `encrypted: true` 时必须提供密码。源文件包含正文和密码，保密内容应放在私有仓库。公开发布的目录仅限 `dist/`。
+- 继续使用原站的内容仓库变量及同步命令。独立内容仓中的 `data/` 文件需符合 Shirone 的类型定义。
 
 ## 独立内容仓库
 

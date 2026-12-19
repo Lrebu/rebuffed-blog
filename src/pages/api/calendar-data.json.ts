@@ -1,25 +1,15 @@
-import { getSortedPostsList } from "../../utils/content-utils";
+import { getListedPostsList } from "@utils/content-utils";
+import { formatDateToYYYYMMDD } from "@utils/date-utils";
 
-export async function GET() {
-	const posts = await getSortedPostsList();
-
-	const allPostsData = posts.map((post) => {
-		const date = new Date(post.data.published);
-		const year = date.getFullYear();
-		const month = String(date.getMonth() + 1).padStart(2, "0");
-		const day = String(date.getDate()).padStart(2, "0");
-
-		return {
-			id: post.id,
+// 兼容先前版本的日历订阅地址。
+export async function GET(): Promise<Response> {
+	const posts = await getListedPostsList();
+	return Response.json(
+		posts.map((post) => ({
+			id: post.slug,
 			url: post.url,
 			title: post.data.title,
-			date: `${year}-${month}-${day}`,
-		};
-	});
-
-	return new Response(JSON.stringify(allPostsData), {
-		headers: {
-			"Content-Type": "application/json",
-		},
-	});
+			date: formatDateToYYYYMMDD(post.data.published),
+		})),
+	);
 }

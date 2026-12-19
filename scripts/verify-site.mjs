@@ -11,16 +11,29 @@ const sitemap = new Set();
 for (const name of readdirSync("dist").filter((file) => /^sitemap-\d+\.xml$/.test(file))) {
 	for (const match of read(name).matchAll(/<loc>([^<]+)<\/loc>/g)) sitemap.add(pathOf(match[1]));
 }
-for (const required of ["/", "/archive/", "/about/", "/rss.xml", "/atom.xml", "/404.html",
+for (const required of ["/", "/archive/", "/about/", "/skills/", "/widget-data/calendar.json", "/rss.xml", "/atom.xml", "/404.html",
 	"/sitemap-index.xml", "/pagefind/pagefind.js", "/pagefind/pagefind-entry.json"]) {
 	assert(exists(required), "Missing " + required);
 }
-for (const [, file] of read("index.html").matchAll(/url\("(\/assets\/font\/[^"]+)"\)/g)) {
-	assert(exists(pathOf(file)), "Missing font: " + file);
+const home = parse(read("index.html"));
+assert.equal(home.querySelector("html")?.getAttribute("lang"), "zh-CN");
+assert(home.querySelector('a[href="/skills/"]'), "Missing skills navigation");
+assert(sitemap.has("/skills/"), "Missing skills sitemap entry");
+const search = JSON.parse(read("pagefind/pagefind-entry.json"));
+assert(search.languages["zh-cn"]?.page_count > 0, "Missing Chinese index");
+for (const [, file] of read("index.html").matchAll(/(\/assets\/(?:mobile|desktop)-banner\/\d+\.webp)/g)) {
+	assert(exists(file), "Missing banner: " + file);
 }
 const posts = JSON.parse(read("api/calendar-data.json"));
+const atomPaths = [...read("atom.xml").matchAll(/<entry>[^]*?<link href="([^"]+)"/g)].map(([, href]) => pathOf(href));
 const postPaths = new Set(posts.map((post) => pathOf(post.url)));
 assert.equal(postPaths.size, posts.length, "Duplicate post URLs");
+assert.equal(atomPaths.length, posts.length, "Atom article count");
+assert.deepEqual(new Set(atomPaths), postPaths, "Incorrect Atom URLs");
+const feedPaths = [...read("rss.xml").matchAll(/<item>[^]*?<link>([^<]+)<\/link>/g)].map(([, href]) => pathOf(href));
+assert.equal(feedPaths.length, posts.length, "RSS article count");
+assert.deepEqual(new Set(feedPaths), postPaths, "Incorrect RSS URLs");
+assert.equal(posts.every((post) => post.id && post.url && post.date), true, "Invalid calendar data");
 const errors = new Set();
 const check = (valid, error) => { if (!valid) errors.add(error); };
 const articles = new Set();
@@ -29,6 +42,9 @@ for (const file of readdirSync("dist", { recursive: true })) {
 	if (!file.endsWith("index.html")) continue;
 	const path = "/" + file.replaceAll("\\", "/").slice(0, -"index.html".length);
 	const dom = parse(read(file));
+	for (const island of dom.querySelectorAll("astro-island[props]")) {
+		check(!/"password"\s*:/.test(island.getAttribute("props")), "Private frontmatter in client data: " + path);
+	}
 	const canonical = dom.querySelector('link[rel="canonical"]')?.getAttribute("href");
 	if (dom.querySelector('meta[name="robots"][content="noindex"]')) {
 		check(!sitemap.has(path), "Redirect in sitemap: " + path);
@@ -41,7 +57,8 @@ for (const file of readdirSync("dist", { recursive: true })) {
 		continue;
 	}
 	check(canonical && pathOf(canonical) === path, "Incorrect canonical: " + path);
-	if (dom.querySelector("#post-container")) {
+	if (dom.querySelector('meta[property="og:type"][content="article"]')) {
+		check(dom.querySelector("[data-pagefind-body]"), "Missing search body: " + path);
 		articles.add(path);
 		check(sitemap.has(path), "Missing article in sitemap: " + path);
 	}
@@ -49,13 +66,6 @@ for (const file of readdirSync("dist", { recursive: true })) {
 		const url = el.getAttribute("href") ?? el.getAttribute("src");
 		if (!url?.startsWith("/") || url.startsWith("//")) continue;
 		check(exists(pathOf(url)), "Missing local link: " + url);
-	}
-	for (const banner of dom.querySelectorAll("[data-slides]")) {
-		for (const key of ["data-desktop", "data-mobile"]) {
-			for (const url of JSON.parse(banner.getAttribute(key))) {
-				if (url.startsWith("/")) check(exists(pathOf(url)), "Missing banner: " + url);
-			}
-		}
 	}
 }
 for (const path of sitemap) check(exists(path), "Sitemap target missing: " + path);

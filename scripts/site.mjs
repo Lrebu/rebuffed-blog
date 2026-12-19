@@ -14,7 +14,7 @@ const previous = join(work, "previous-dist");
 function prepare() {
 	for (const file of [
 		"astro.config.mjs", "tsconfig.json", "package.json", "svelte.config.js",
-		"postcss.config.mjs", "pagefind.yml", "scripts", "src", "public",
+		"pagefind.yml", "scripts", "src", "public",
 	]) {
 		cpSync(join(root, file), join(work, file), {
 			recursive: true,
@@ -51,11 +51,10 @@ function run(script, ...args) {
 
 try {
 	if (external) prepare();
-	if (task === "build") run("scripts/update-anime.mjs");
 	run(bin("astro"), task, ...args);
 	if (task === "build") {
 		run(bin("pagefind"), "--site", "dist");
-		run("scripts/compress-fonts.js");
+		run("scripts/fonts/check-fonts.mjs");
 		if (external) {
 			// 只有全部成功后才替换构建产物。
 			const dist = join(root, "dist");

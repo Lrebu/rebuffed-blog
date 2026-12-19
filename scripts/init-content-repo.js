@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Mizuki 内容仓库初始化脚本
+ * Shirone 内容仓库初始化脚本
  * 帮助用户快速设置代码内容分离
  */
 
@@ -29,7 +29,7 @@ function question(query) {
 }
 
 async function main() {
-	console.log("Mizuki Content Repository Initialization\n");
+	console.log("Shirone Content Repository Initialization\n");
 
 	console.log("Using independent repository mode to manage content\n");
 
@@ -75,8 +75,7 @@ async function main() {
 	// 提示后续步骤
 	console.log("\nInitialization completed\n");
 	console.log("\nDocumentation:");
-	console.log("- Content repository: docs/CONTENT_REPOSITORY.md");
-	console.log("- Migration guide: docs/MIGRATION_GUIDE.md");
+	console.log("- docs/SITE.md");
 
 	rl.close();
 }
