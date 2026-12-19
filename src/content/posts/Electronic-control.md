@@ -3,7 +3,7 @@ title: 电控板块第一篇文章
 published: 2026-02-27
 description: "这是电控板块的第一篇文章，仅仅用来测试功能"
 encrypted: false
-pinned: true
+pinned: false
 
 alias: "Electronic-control-test"
 tags: ["电控"]

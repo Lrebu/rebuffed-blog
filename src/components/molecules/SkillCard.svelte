@@ -18,6 +18,16 @@ const levelMeta: Record<SkillLevel, { value: number; key: I18nKey }> = {
 
 const meta = $derived(levelMeta[skill.level]);
 const levelLabel = $derived(i18n(meta.key));
+const experienceLabel = $derived.by(() => {
+	const { years, months, hours } = skill.experience ?? {};
+	return [
+		years && `${years} 年`,
+		months && `${months} 个月`,
+		hours && `${hours} 小时`,
+	]
+		.filter(Boolean)
+		.join(" ");
+});
 const fallback = $derived((skill.name.charAt(0) || "?").toUpperCase());
 </script>
 
@@ -36,8 +46,8 @@ const fallback = $derived((skill.name.charAt(0) || "?").toUpperCase());
 		</div>
 	</div>
 
-	{#if skill.experience}
-		<p class="skill-card__description">使用经验 · {skill.experience.years ? skill.experience.years + " 年 " : ""}{skill.experience.months ? skill.experience.months + " 个月" : ""}</p>
+	{#if experienceLabel}
+		<p class="skill-card__description">使用经验 · {experienceLabel}</p>
 	{/if}
 
 	{#if skill.description}

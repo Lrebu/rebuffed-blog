@@ -22,7 +22,7 @@ export interface SkillItem {
 	icon?: string;
 	category: SkillCategory["key"];
 	level: SkillLevel;
-	experience?: { years: number; months: number };
+	experience?: { years?: number; months?: number; hours?: number };
 }
 
 /** 技能页配置（行为层）。 */

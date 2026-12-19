@@ -30,7 +30,7 @@ GitHub Actions 使用同一套命令。Vercel 项目选 Node.js 26.x，安装和
 | 侧栏、按需加载的网易云歌单 | `src/config/sidebarConfig.ts`、`src/config/musicConfig.ts` |
 | 评论与统计开关 | `src/config/commentConfig.ts`、`src/config/umamiConfig.ts` |
 
-- 技能等级可用 `beginner`、`intermediate`、`advanced`、`expert`，经验按年、月填写。
+- 技能等级可用 `beginner`、`intermediate`、`advanced`、`expert`。使用经验可按年、月、小时分别填写，例如 `experience: { months: 5, hours: 30 }`。未填或为零的单位会自动隐藏。
 - 横幅原图在 `originals/`，替换后运行 `pnpm optimize-banners`。启用其他页面前先将对应示例数据和图片替换为自己的内容。
 - 音乐播放器仅在交互后请求网易云歌单。使用 Shirone 默认的 Meting 服务（api.injahow.cn），可在 `src/config/musicConfig.ts` 中改用其他服务或关闭播放器。
 - 文章设置 `encrypted: true` 时必须提供密码。源文件包含正文和密码，保密内容应放在私有仓库。公开发布的目录仅限 `dist/`。

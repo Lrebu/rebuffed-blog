@@ -14,7 +14,8 @@ import { withUserConfig } from "../utils/config-overlay.ts";
 export const skillsConfig: SkillsConfig = withUserConfig("skills", {
 	enable: true,
 	title: "$t:skills",
-	description: "记录我在嵌入式开发、编程和机器视觉方面的学习进度。",
+	description:
+		"记录我在嵌入式开发、电机控制、编程、机器视觉、Linux 和工程设计方面的学习进度。",
 	categories: [
 		{
 			key: "embedded",
@@ -30,6 +31,16 @@ export const skillsConfig: SkillsConfig = withUserConfig("skills", {
 			key: "视觉",
 			label: "机器视觉",
 			icon: "material-symbols:visibility-rounded",
+		},
+		{
+			key: "os",
+			label: "操作系统",
+			icon: "simple-icons:linux",
+		},
+		{
+			key: "design",
+			label: "工程设计",
+			icon: "material-symbols:architecture-rounded",
 		},
 		{
 			key: "tools",
