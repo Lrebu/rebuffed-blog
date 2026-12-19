@@ -501,39 +501,6 @@
     <category term="视觉"/>
   </entry>
   <entry>
-    <title>电控板块第一篇文章</title>
-    <link href="https://blog.rebuffed.cloud/posts/Electronic-control-test/" rel="alternate" type="text/html"/>
-    <id>https://blog.rebuffed.cloud/posts/Electronic-control-test/</id>
-    <published>2026-02-27T00:00:00.000Z</published>
-    <updated>2026-02-27T00:00:00.000Z</updated>
-    <summary>这是电控板块的第一篇文章，仅仅用来测试功能</summary>
-    <content type="html"><![CDATA[<section><h2>代码<a href="#代码"><span>#</span></a></h2><pre><code><span><span>这是电控板块的第一篇文章，仅仅用来测试功能</span></span></code></pre></section>]]></content>
-    <author><name>rebuffed</name></author>
-    <category term="电控"/>
-  </entry>
-  <entry>
-    <title>视觉板块第一篇文章</title>
-    <link href="https://blog.rebuffed.cloud/posts/encrypted-example/" rel="alternate" type="text/html"/>
-    <id>https://blog.rebuffed.cloud/posts/encrypted-example/</id>
-    <published>2026-02-27T00:00:00.000Z</published>
-    <updated>2026-02-27T00:00:00.000Z</updated>
-    <summary>这是视觉板块下的第一篇文章，仅仅用来测试功能</summary>
-    <content type="html"><![CDATA[<section><h2>代码<a href="#代码"><span>#</span></a></h2><pre><code><span><span>这是视觉板块下的第一篇文章，仅仅用来测试功能</span></span></code></pre></section>]]></content>
-    <author><name>rebuffed</name></author>
-    <category term="视觉"/>
-  </entry>
-  <entry>
-    <title>Linux板块第一篇文章</title>
-    <link href="https://blog.rebuffed.cloud/posts/linux-test-1/" rel="alternate" type="text/html"/>
-    <id>https://blog.rebuffed.cloud/posts/linux-test-1/</id>
-    <published>2026-02-27T00:00:00.000Z</published>
-    <updated>2026-02-27T00:00:00.000Z</updated>
-    <summary>这是Linux板块的第一篇文章，仅仅用来测试功能</summary>
-    <content type="html"><![CDATA[<section><h2>代码<a href="#代码"><span>#</span></a></h2><pre><code><span><span>这是Linux板块的第一篇文章，仅仅用来测试功能</span></span></code></pre></section>]]></content>
-    <author><name>rebuffed</name></author>
-    <category term="Linux"/>
-  </entry>
-  <entry>
     <title>基于HAL库的OLED的驱动库（IIC）</title>
     <link href="https://blog.rebuffed.cloud/posts/oled_driver/" rel="alternate" type="text/html"/>
     <id>https://blog.rebuffed.cloud/posts/oled_driver/</id>
@@ -635,6 +602,39 @@
 <span><span>https://github.com/Lrebu/Log-Generator-release</span></span></code></pre></section>]]></content>
     <author><name>rebuffed</name></author>
     <category term="Software"/>
+  </entry>
+  <entry>
+    <title>电控板块第一篇文章</title>
+    <link href="https://blog.rebuffed.cloud/posts/Electronic-control-test/" rel="alternate" type="text/html"/>
+    <id>https://blog.rebuffed.cloud/posts/Electronic-control-test/</id>
+    <published>2026-02-27T00:00:00.000Z</published>
+    <updated>2026-02-27T00:00:00.000Z</updated>
+    <summary>这是电控板块的第一篇文章，仅仅用来测试功能</summary>
+    <content type="html"><![CDATA[<section><h2>代码<a href="#代码"><span>#</span></a></h2><pre><code><span><span>这是电控板块的第一篇文章，仅仅用来测试功能</span></span></code></pre></section>]]></content>
+    <author><name>rebuffed</name></author>
+    <category term="电控"/>
+  </entry>
+  <entry>
+    <title>视觉板块第一篇文章</title>
+    <link href="https://blog.rebuffed.cloud/posts/encrypted-example/" rel="alternate" type="text/html"/>
+    <id>https://blog.rebuffed.cloud/posts/encrypted-example/</id>
+    <published>2026-02-27T00:00:00.000Z</published>
+    <updated>2026-02-27T00:00:00.000Z</updated>
+    <summary>这是视觉板块下的第一篇文章，仅仅用来测试功能</summary>
+    <content type="html"><![CDATA[<section><h2>代码<a href="#代码"><span>#</span></a></h2><pre><code><span><span>这是视觉板块下的第一篇文章，仅仅用来测试功能</span></span></code></pre></section>]]></content>
+    <author><name>rebuffed</name></author>
+    <category term="视觉"/>
+  </entry>
+  <entry>
+    <title>Linux板块第一篇文章</title>
+    <link href="https://blog.rebuffed.cloud/posts/linux-test-1/" rel="alternate" type="text/html"/>
+    <id>https://blog.rebuffed.cloud/posts/linux-test-1/</id>
+    <published>2026-02-27T00:00:00.000Z</published>
+    <updated>2026-02-27T00:00:00.000Z</updated>
+    <summary>这是Linux板块的第一篇文章，仅仅用来测试功能</summary>
+    <content type="html"><![CDATA[<section><h2>代码<a href="#代码"><span>#</span></a></h2><pre><code><span><span>这是Linux板块的第一篇文章，仅仅用来测试功能</span></span></code></pre></section>]]></content>
+    <author><name>rebuffed</name></author>
+    <category term="Linux"/>
   </entry>
   <entry>
     <title>Simple Guides for Mizuki</title>
