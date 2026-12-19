@@ -23,6 +23,11 @@ export const skillsConfig: SkillsConfig = withUserConfig("skills", {
 			icon: "material-symbols:memory-rounded",
 		},
 		{
+			key: "motor-control",
+			label: "电机控制",
+			icon: "local:motor-control",
+		},
+		{
 			key: "Programming",
 			label: "编程语言",
 			icon: "material-symbols:code-rounded",

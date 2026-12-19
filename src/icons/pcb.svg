@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="印刷电路板">
+	<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+		<rect x="2.5" y="2.5" width="19" height="19" rx="3.5" />
+		<path d="M2.5 8H6l3 3v2.5M21.5 16H18l-3-3v-2.5" />
+		<circle cx="9" cy="15.5" r="2" />
+		<circle cx="15" cy="8.5" r="2" />
+	</g>
+</svg>

@@ -76,6 +76,10 @@ const filteredItems = $derived(
 		padding-bottom: 1rem
 		border-bottom: 1px solid var(--outline-variant)
 
+		@media (min-width: bp-sm)
+			:global(.m3-chip)
+				padding-inline: 0.75rem
+
 	&__count
 		margin: 1rem 0
 		color: var(--on-surface-variant)
