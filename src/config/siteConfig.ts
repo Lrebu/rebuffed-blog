@@ -124,7 +124,7 @@ export const siteConfig: SiteConfig = withUserConfig("site", {
 	},
 	favicon: [
 		// 浏览器标签页图标，路径相对于 public 目录。
-		{ src: "/favicon/favicon.ico?v=7398514d" },
+		{ src: "/favicon/favicon.ico?v=92531607" },
 	],
 });
 
