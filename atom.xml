@@ -5,7 +5,7 @@
   <link href="https://blog.rebuffed.cloud/" rel="alternate" type="text/html"/>
   <link href="https://blog.rebuffed.cloud/atom.xml" rel="self" type="application/atom+xml"/>
   <id>https://blog.rebuffed.cloud/</id>
-  <updated>2026-07-10T00:00:00.000Z</updated>
+  <updated>2026-12-29T00:00:00.000Z</updated>
   <entry>
     <title>电赛25E题：基于01科技K230的视觉方案</title>
     <link href="https://blog.rebuffed.cloud/posts/25e-k230-vision/" rel="alternate" type="text/html"/>
@@ -499,6 +499,30 @@
 <span><span>        gc.collect()</span></span></code></pre></section>]]></content>
     <author><name>rebuffed</name></author>
     <category term="视觉"/>
+  </entry>
+  <entry>
+    <title>控制之美-0.0</title>
+    <link href="https://blog.rebuffed.cloud/posts/00/" rel="alternate" type="text/html"/>
+    <id>https://blog.rebuffed.cloud/posts/00/</id>
+    <published>2026-12-29T00:00:00.000Z</published>
+    <updated>2026-12-29T00:00:00.000Z</updated>
+    <summary></summary>
+    <content type="html"><![CDATA[<section><h2>序章<a href="#序章"><span>#</span></a></h2><p>之前一直想系统的学一下传统控制理论，朋友推荐B站UP-Dr.CAN的课程。我在听了一些课程后，我果断的购入了Dr.CAN主编的控制之美·卷一和卷二，同时我也决定在Blog上面开一个新的分类来记录我的学习过程。</p></section>]]></content>
+    <author><name>rebuffed</name></author>
+    <category term="控制之美·卷一"/>
+  </entry>
+  <entry>
+    <title>从0开始的FOC教程-0.0</title>
+    <link href="https://blog.rebuffed.cloud/posts/%E4%BB%8Eaxdr%E5%BC%80%E5%A7%8B%E7%9A%84foc%E6%95%99%E7%A8%8B/" rel="alternate" type="text/html"/>
+    <id>https://blog.rebuffed.cloud/posts/%E4%BB%8Eaxdr%E5%BC%80%E5%A7%8B%E7%9A%84foc%E6%95%99%E7%A8%8B/</id>
+    <published>2026-12-29T00:00:00.000Z</published>
+    <updated>2026-12-29T00:00:00.000Z</updated>
+    <summary></summary>
+    <content type="html"><![CDATA[<section><h2>前言<a href="#前言"><span>#</span></a></h2><p>这个系列主要讲解如何从零开始学习FOC，当然包括有感FOC和无感FOC，后面会讲一些MATLAB仿真。希望这个教程可以帮助你更好的学习无刷电机。</p></section>
+<section><h2>硬件准备<a href="#硬件准备"><span>#</span></a></h2><p>我选择的是苏行零一大佬的AxDr开发板，AxDr是一款友好、学习性强并且开源的FOC学习平台，可以帮助用户深入了解FOC电机控制。JLC开源链接<a href="https://oshwhub.com/lylssy/foc_driver?jspm=hub.ss.lb.gc1&amp;jlc_vid=TlVbVl1UQQVcVlFQQwMLAwZRElELV1IHQ1hdVV1XQ1kxVlNfT1RfVlxfQ1NaUDtWKAkaExQVTU5BCgELFQQcSQ4KFE8NCAlZHQxTBAdIHww%3D">AxDr</a>
+电机和磁编码器我选择的是淘宝店铺电磁诡力的电机套件，这款电机套件可以直接兼容AxDr接口，当然，你也可以根据AxDr开发板自行设计磁编码器。</p></section>]]></content>
+    <author><name>rebuffed</name></author>
+    <category term="无刷电机"/>
   </entry>
   <entry>
     <title>基于HAL库的OLED的驱动库（IIC）</title>
