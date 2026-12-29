@@ -1,4 +1,4 @@
-w---
+---
 title: "Blog生成器"
 published: 2026-05-03
 description: "可生成 .md 文件的 Blog 生成器"

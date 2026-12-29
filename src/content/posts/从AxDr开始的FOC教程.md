@@ -2,7 +2,7 @@
 title: "从0开始的FOC教程-0.0"
 published: 2026-12-29
 tags: ["FOC", "pmsm", "ST", "电机", "无刷电机", "AxDr"]
-draft: true
+draft: false
 image: "./从AxDr开始的FOC教程.assets/image-3F8C87A0-E3D.jpg"
 category: "无刷电机"
 ---
